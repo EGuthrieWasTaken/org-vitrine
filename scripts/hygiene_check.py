@@ -8,13 +8,17 @@ This repository is public. The check fails on anything that looks private:
 * the shape of a well-known access token,
 * a ``latest`` image tag in a deployment file.
 
-Run it on the whole working tree with ``python scripts/hygiene_check.py`` (CI does).
+Run it on the whole working tree with ``python scripts/hygiene_check.py`` (CI does). With
+``--history`` it also reads every commit on every branch: each added line, each file name that
+ever existed and each commit message (a string removed later is still public). Commit authors are
+not read: they are the owner's own git identity, and rewriting history is the owner's decision.
 It is a stand-in for a hosted secret scanner that is free and has no external dependency,
 and it is deliberately strict: when it is wrong, fix the text, not the check.
 """
 
 from __future__ import annotations
 
+import argparse
 import ipaddress
 import re
 import subprocess
@@ -183,9 +187,89 @@ def scan_repository(root: Path) -> list[Violation]:
     return found
 
 
-def main() -> int:
-    root = Path(__file__).resolve().parent.parent
+# Lines that git tools add to a message and that name a public service or a no-reply address.
+TRAILER_RE = re.compile(r"^(Co-Authored-By|Claude-Session):", re.IGNORECASE)
+COMMIT_MARK = "@@commit "
+
+
+def _at(commit: str, violations: list[Violation]) -> list[Violation]:
+    """The same findings, located by the commit that holds them."""
+    return [Violation(f"{commit[:7]}:{v.path}", v.line, v.rule, v.detail) for v in violations]
+
+
+def scan_history(root: Path) -> list[Violation]:
+    """Every added line, file name and commit message on every branch, however long ago."""
+    git = ["git", "-c", "core.quotepath=off"]
+    found: list[Violation] = []
+    messages = subprocess.run(
+        [*git, "log", "--all", "--format=%H%x00%B%x01"], cwd=root, capture_output=True, check=True
+    ).stdout.decode("utf-8", errors="replace")
+    for record in messages.split("\x01"):
+        if "\x00" not in record:
+            continue
+        commit, body = record.strip().split("\x00", 1)
+        text = "\n".join(ln for ln in body.splitlines() if not TRAILER_RE.match(ln))
+        found.extend(_at(commit, scan_text("commit message", text)))
+
+    log = subprocess.run(
+        [
+            *git,
+            "log",
+            "--all",
+            "-p",
+            "--unified=0",
+            "--no-color",
+            "--no-renames",
+            "--no-ext-diff",
+            f"--format={COMMIT_MARK}%H",
+        ],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8", errors="replace")
+    commit = path = ""
+    added: list[str] = []
+    in_header = False
+    named: set[str] = set()  # a key-like file name is one finding, however many commits touch it
+
+    def flush() -> None:
+        if not path:
+            return
+        if suspicious_path(path) and path not in named:
+            named.add(path)
+            found.append(
+                Violation(
+                    f"{commit[:7]}:{path}", 0, "key-file", "file name looks like key material"
+                )
+            )
+        if added:
+            found.extend(_at(commit, scan_text(path, "\n".join(added))))
+
+    for line in log.splitlines():
+        if line.startswith(COMMIT_MARK):
+            flush()
+            commit, path, added, in_header = line[len(COMMIT_MARK) :], "", [], False
+        elif line.startswith("diff --git "):
+            flush()
+            path, added, in_header = line.rsplit(" b/", 1)[-1], [], True
+        elif line.startswith("@@ "):
+            in_header = False
+        elif not in_header and line.startswith("+"):
+            added.append(line[1:])
+    flush()
+    return found
+
+
+def main(argv: list[str] | None = None, root: Path | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument(
+        "--history", action="store_true", help="also scan every commit on every branch"
+    )
+    args = parser.parse_args(argv)
+    root = root or Path(__file__).resolve().parent.parent
     violations = scan_repository(root)
+    if args.history:
+        violations.extend(scan_history(root))
     for violation in violations:
         print(violation)
     if violations:

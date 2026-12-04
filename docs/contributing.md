@@ -72,8 +72,11 @@ pip-audit --require-hashes --disable-pip -r requirements.lock
 ```
 
 ```bash
-python scripts/hygiene_check.py
+python scripts/hygiene_check.py --history
 ```
+
+The last check reads every commit on every branch, not only the files now: a string that was
+committed and then removed is still public. It does not read commit authors.
 
 `ruff format .` fixes formatting. Tests marked `integration` need a real claude-files-org
 backend and an SSH git server; they are skipped locally unless those are available (see

@@ -66,6 +66,7 @@ ignore = ["S101"]
 "tests/test_container_smoke.py" = ["S603", "S607"]
 "tests/test_deploy_templates.py" = ["S603", "S607"]
 "tests/test_host_scripts.py" = ["S603", "S607"]
+"tests/test_hygiene_check.py" = ["S603", "S607"]
 "scripts/**" = ["S603", "S607"]
 
 [tool.mypy]

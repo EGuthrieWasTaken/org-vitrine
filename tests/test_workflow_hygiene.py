@@ -39,3 +39,11 @@ def test_ci_runs_on_pull_requests_and_pushes_to_main() -> None:
     assert re.search(r"^\s+push:\s*\n\s+branches: \[main\]", text, re.MULTILINE)
     for step in ("ruff check", "ruff format --check", "mypy", "pytest", "pip-audit", "hygiene"):
         assert step in text, f"ci.yml is missing the {step} step"
+
+
+def test_ci_scans_the_whole_history_for_private_strings() -> None:
+    """A string removed later is still public (task 10.4): the scan needs every commit."""
+    text = (WORKFLOWS[0].parent / "ci.yml").read_text()
+    assert "scripts/hygiene_check.py --history" in text
+    checks = text.split("  accessibility:", 1)[0]  # the job that runs the scan
+    assert "fetch-depth: 0" in checks, "a shallow checkout would scan one commit only"
