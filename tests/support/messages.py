@@ -27,8 +27,11 @@ FIXED_PAGES = [
     "too_large",
     "too_many",
     "error",
+    "invitation_invalid",
 ]
-PAGE_TEMPLATES = ["_freshness", "list", "item", "settings", "status"]
+PAGE_TEMPLATES = [
+    "_freshness", "list", "item", "settings", "status", "login", "accept", "enroll",
+]  # fmt: skip
 _TEXT = re.compile(r"<(h1|h2|h3|p)(?: [^>]*)?>([^<{}]+)</\1>")
 _COMMENT_CODES = [
     "empty",
@@ -59,10 +62,9 @@ def template_sentences(name: str, *, headings: bool) -> list[str]:
     return found
 
 
-def people_messages() -> list[str]:
-    """The text of every error the role table can raise (``auth/people.py``)."""
-    tree = ast.parse((SRC / "auth" / "people.py").read_text())
-    namespace = {"MAX_NAME": _max_name()}
+def error_messages(path: Path, namespace: dict[str, object]) -> list[str]:
+    """The text of every ``...Error("...")`` raised in a source file."""
+    tree = ast.parse(path.read_text())
     found: list[str] = []
     for node in ast.walk(tree):
         if (
@@ -75,8 +77,23 @@ def people_messages() -> list[str]:
             if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                 found.append(arg.value)
             elif isinstance(arg, ast.JoinedStr):
-                found.append(eval(compile(ast.Expression(arg), "<msg>", "eval"), namespace))  # noqa: S307
+                found.append(eval(compile(ast.Expression(arg), "<msg>", "eval"), dict(namespace)))  # noqa: S307
     return sorted(set(found))
+
+
+def people_messages() -> list[str]:
+    """The text of every error the role table can raise (``auth/people.py``)."""
+    return error_messages(SRC / "auth" / "people.py", {"MAX_NAME": _max_name()})
+
+
+def account_messages() -> list[str]:
+    """What a person is told about a password, from the accounts code."""
+    from org_vitrine.auth.passwords import MAX_LENGTH, MIN_LENGTH
+
+    namespace = {"MIN_LENGTH": MIN_LENGTH, "MAX_LENGTH": MAX_LENGTH}
+    found = error_messages(SRC / "auth" / "passwords.py", namespace)
+    found += error_messages(SRC / "auth" / "accounts.py", namespace)
+    return sorted(set(found) - set(people_messages()))
 
 
 def _max_name() -> int:
@@ -120,6 +137,12 @@ def collect() -> dict[str, list[str]]:
         messages.comment_refusal("anything else", settings),
     ]
     sections["Settings page"] = [*settings_page.NOTICES.values(), *people_messages()]
+    sections["Signing in and accepting an invitation"] = [
+        messages.LOGIN_FAILED,
+        messages.LOGIN_WAIT,
+        messages.CODE_WRONG,
+        *account_messages(),
+    ]
     sections["Status page"] = [
         *messages.STATUS_NOTICES.values(),
         messages.REATTACH_REFUSED,

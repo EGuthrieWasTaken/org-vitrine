@@ -27,7 +27,7 @@ Two rules shape the layout:
 | `comments/` | Sanitizing, note format, parser, limits, audience | decision 8 |
 | `web/` | Routes, templates, error pages, owner status page | decisions 5, 6 |
 | `runtime.py` | Builds the running service from the settings: database, provider, sync worker (its lifespan), application | decisions 1, 6, 11 |
-| `cli.py` | `serve` and `check-config` commands (`owner-reset` arrives with the accounts provider) | decision 3 |
+| `cli.py` | `serve`, `check-config` and `owner-reset` (accounts provider only) commands | decision 3 |
 
 Only `sync/` may import the backend's write client; a test enforces it (`tests/test_write_boundary.py`).
 `sync/assemble.py` is where both backend clients are created, so the write token is read nowhere else.

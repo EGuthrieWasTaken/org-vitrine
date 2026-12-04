@@ -86,6 +86,11 @@ class PeopleStore:
         self._owner = owner_email.strip().lower()
         self._audit = audit
         self._clock = clock
+        self._on_remove: list[Callable[[str], None]] = []
+
+    def on_remove(self, callback: Callable[[str], None]) -> None:
+        """Call ``callback(email)`` after a person's row is removed (accounts end sessions)."""
+        self._on_remove.append(callback)
 
     # ---- reading ---------------------------------------------------------------------------
 
@@ -208,3 +213,5 @@ class PeopleStore:
             self._audit.record(
                 now=now, actor=actor, action="role.remove", detail=f"{key}: {old['role']} -> none"
             )
+        for callback in self._on_remove:
+            callback(key)

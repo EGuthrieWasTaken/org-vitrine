@@ -86,3 +86,9 @@ EXPOSURE_WARNING = (
     "Every item in the task file is shared. That usually means a tag was set on the whole file "
     "by mistake. Check the file's tags."
 )
+
+# ---- signing in with an app-managed account ---------------------------------------------------
+
+LOGIN_FAILED = "That email, password or code did not work."
+LOGIN_WAIT = "Too many attempts. Wait a while before trying again."
+CODE_WRONG = "That code did not match. Check the code and try again."

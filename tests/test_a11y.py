@@ -9,6 +9,7 @@ The service is started for real (uvicorn, on a free port) with its pages filled 
 backend, and the browser signs in with the test-only identity header.
 """
 
+import contextlib
 import json
 import os
 import shutil
@@ -61,6 +62,13 @@ async def served(tmp_path: Path) -> Iterator[tuple[str, WebRig]]:
         now=rig.clock.now, state=SyncState.CONFLICT, code="conflict", next_attempt_at=None
     )
     rig.ctx.backend_info.report = ContractReport(("keywords_mismatch",), (), "software", None)
+    with serve(rig) as base:
+        yield base, rig
+
+
+@contextlib.contextmanager
+def serve(rig: WebRig) -> Iterator[str]:
+    """Run the rig's app on a free port for as long as the block lasts."""
     port = free_port()
     server = uvicorn.Server(
         uvicorn.Config(rig.app, host="127.0.0.1", port=port, log_level="warning", access_log=False)
@@ -73,7 +81,7 @@ async def served(tmp_path: Path) -> Iterator[tuple[str, WebRig]]:
         time.sleep(0.05)
     assert server.started, "the test server did not start"
     try:
-        yield f"http://127.0.0.1:{port}", rig
+        yield f"http://127.0.0.1:{port}"
     finally:
         server.should_exit = True
         thread.join(timeout=10)
@@ -107,17 +115,15 @@ def plan_for(rig: WebRig) -> dict[str, object]:
     }
 
 
-@pytest.fixture
-def results(served: tuple[str, WebRig], tmp_path: Path) -> list[dict[str, object]]:
+def run_axe(base: str, plan: dict[str, object], tmp_path: Path) -> list[dict[str, object]]:
     if shutil.which("node") is None:
         pytest.fail("Node is needed for the accessibility check")
     if not (HERE / "node_modules" / "axe-core").is_dir():
         pytest.fail("run `npm ci` in tests/a11y first")
-    base, rig = served
-    plan = tmp_path / "plan.json"
-    plan.write_text(json.dumps(plan_for(rig)))
+    plan_file = tmp_path / "plan.json"
+    plan_file.write_text(json.dumps(plan))
     run = subprocess.run(  # noqa: S603
-        ["node", str(HERE / "run_axe.mjs"), base, str(plan)],  # noqa: S607
+        ["node", str(HERE / "run_axe.mjs"), base, str(plan_file)],  # noqa: S607
         capture_output=True,
         text=True,
         timeout=300,
@@ -127,6 +133,75 @@ def results(served: tuple[str, WebRig], tmp_path: Path) -> list[dict[str, object
     assert run.returncode == 0, run.stderr[-2000:]
     out: list[dict[str, object]] = json.loads(run.stdout)
     return out
+
+
+@pytest.fixture
+def results(served: tuple[str, WebRig], tmp_path: Path) -> list[dict[str, object]]:
+    base, rig = served
+    return run_axe(base, plan_for(rig), tmp_path)
+
+
+@pytest.fixture
+async def accounts_results(tmp_path: Path) -> list[dict[str, object]]:
+    """The pages of the app-managed accounts provider, signed in with real sessions."""
+    rig, _ = await populated(tmp_path, accounts=True)
+    assert rig.accounts is not None
+    token = rig.accounts.invite(
+        actor=OWNER, email="invitee@example.org", display_name="Ina Invitee", role=Role.VIEWER
+    )
+    rig.accounts.invite(
+        actor=OWNER, email="second@example.org", display_name="Sam Second", role=Role.COMMENTER
+    )
+
+    def cookie(email: str) -> dict[str, str]:
+        return {"Cookie": f"__Host-session={rig.accounts.sessions.create(email)}"}  # type: ignore[union-attr]
+
+    plan = {
+        "people": [
+            {
+                "name": "visitor",
+                "headers": {},
+                "paths": ["/login", f"/accept/{token}", "/accept/x"],
+            },
+            {
+                "name": "owner",
+                "headers": cookie(OWNER),
+                "paths": ["/", "/settings", "/status"],
+            },
+            {"name": "commenter", "headers": cookie(COMMENTER), "paths": ["/"]},
+        ]
+    }
+    with serve(rig) as base:
+        return run_axe(base, plan, tmp_path)
+
+
+def test_the_accounts_pages_have_no_violation_and_work_with_the_keyboard(
+    accounts_results: list[dict[str, object]],
+) -> None:
+    def page(r: dict[str, object]) -> str:
+        return str(r["path"]).split("/")[1]  # "login", "accept", "settings", ... or "" for "/"
+
+    seen = {(r["who"], page(r)) for r in accounts_results}
+    assert {("visitor", "login"), ("visitor", "accept"), ("owner", "settings")} <= seen
+    statuses = {(r["who"], page(r), r["status"]) for r in accounts_results}
+    assert ("visitor", "login", 200) in statuses and ("owner", "settings", 200) in statuses
+    assert ("visitor", "accept", 200) in statuses  # a good link
+    assert ("visitor", "accept", 404) in statuses  # a link that cannot be used
+    found = [
+        f"{r['scheme']} {r['who']} {r['path'][:30]}: {v['id']} ({v['impact']}) {v['targets']}"  # type: ignore[index]
+        for r in accounts_results
+        for v in r["violations"]  # type: ignore[attr-defined]
+    ]
+    assert found == []
+    problems = []
+    for r in accounts_results:
+        k = r["keyboard"]
+        where = f"{r['scheme']} {r['who']} {r['path'][:30]}"
+        if k["unreachable"] or k["noOutline"]:  # type: ignore[index]
+            problems.append(f"{where}: {k}")
+        if k["controls"] and not (k["firstIsSkip"] and k["skipVisible"]):  # type: ignore[index]
+            problems.append(f"{where}: the skip link is not first and visible")
+    assert problems == []
 
 
 def test_every_page_was_checked_in_both_colour_schemes(results: list[dict[str, object]]) -> None:

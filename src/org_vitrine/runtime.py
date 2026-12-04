@@ -19,6 +19,7 @@ import httpx
 from fastapi import FastAPI
 
 from org_vitrine.app import create_app
+from org_vitrine.auth.accounts import AccountService
 from org_vitrine.auth.csrf import CsrfProtector
 from org_vitrine.auth.factory import build_provider
 from org_vitrine.auth.people import PeopleStore
@@ -72,7 +73,12 @@ def build_runtime(
     audit = AuditLog(db)
     people = PeopleStore(db, owner_email=settings.owner_email, audit=audit, clock=clock)
     access_http = httpx.AsyncClient(timeout=10.0, follow_redirects=False)
-    provider = build_provider(settings, http=access_http)
+    accounts = (
+        AccountService(settings=settings, db=db, audit=audit, people=people, clock=clock)
+        if settings.auth_provider == "accounts"
+        else None
+    )
+    provider = build_provider(settings, http=access_http, accounts=accounts)
 
     keyer = Keyer(settings.secret_key)
     cfg = VisibilityConfig.from_settings(settings)
@@ -104,6 +110,7 @@ def build_runtime(
         visibility=cfg,
         clock=clock,
         nudge_seconds=nudge_seconds,
+        accounts=accounts,
     )
 
     parts = build_sync(

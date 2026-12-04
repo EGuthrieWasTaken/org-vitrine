@@ -24,6 +24,8 @@ Each page has a heading and a sentence, and ends with the request id. They are t
 - Please wait a little and try again.
 - Something went wrong
 - The page could not be shown. Try again in a moment. If it keeps happening, tell the owner and give them the request id below.
+- Invitation not usable
+- This invitation link cannot be used. It may have been used already or may have expired. Ask the owner for a new one.
 
 ## Text on the freshness page
 
@@ -50,6 +52,7 @@ One item.
 
 The owner's page for people and roles.
 
+- Copy this link now and send it to the person. It is not shown again.
 - You are the owner (set in the configuration). The owner cannot be removed or demoted here. Changes apply on the person's next request.
 
 ## Text on the status page
@@ -60,6 +63,18 @@ The owner's status page.
 - The backend does not match the settings:
 - No comment needs a decision.
 - Nothing has been changed yet.
+
+## Text on the login page
+
+The sign-in page of the app-managed accounts provider. Under Cloudflare Access there is no such page.
+
+- Accounts are made by invitation. If you have no account, ask the person who shared this page with you.
+
+## Text on the enroll page
+
+Shown after a person sets a password, when the second factor is on.
+
+- Your password is saved, but the account cannot be used until you enter a code. Add this account to an authenticator app by typing in the key below, or by opening the address.
 
 ## After a comment is sent
 
@@ -92,6 +107,19 @@ Notices and refusals on the owner's page for people and roles.
 - That person is already on the list.
 - The owner is set in the configuration and cannot be changed here.
 - There is no such person.
+
+## Signing in and accepting an invitation
+
+What a person is told when a sign-in fails, is delayed, or a new password is refused. Every failed sign-in gets the first sentence, whether the email is unknown, the password is wrong or the code is wrong, so the page never says which.
+
+- That email, password or code did not work.
+- Too many attempts. Wait a while before trying again.
+- That code did not match. Check the code and try again.
+- That password is too common. Choose another.
+- The password cannot be your email address.
+- The two passwords are not the same.
+- Use at least 12 characters.
+- Use at most 1024 characters.
 
 ## Status page
 

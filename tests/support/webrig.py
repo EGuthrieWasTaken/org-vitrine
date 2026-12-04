@@ -5,11 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import httpx
+from argon2 import PasswordHasher as Argon2
 from fastapi import FastAPI
 from starlette.requests import Request
 
 from org_vitrine.app import create_app
+from org_vitrine.auth.accounts import AccountService
+from org_vitrine.auth.accounts_provider import AccountsProvider
 from org_vitrine.auth.csrf import CsrfProtector
+from org_vitrine.auth.passwords import Passwords
 from org_vitrine.auth.people import PeopleStore
 from org_vitrine.comments.service import CommentService
 from org_vitrine.projection.keys import Keyer
@@ -27,6 +31,7 @@ from tests.support.raws import CLOSED, KNOWN
 OWNER = "owner@example.org"
 SECRET = "k" * 40
 IDENTITY_HEADER = "x-test-identity"
+CHEAP_HASH = Argon2(time_cost=1, memory_cost=8, parallelism=1)
 
 
 def env(**extra: str) -> dict[str, str]:
@@ -66,7 +71,19 @@ class Clock:
 
 
 class WebRig:
-    def __init__(self, tmp_path: Path, *, provider: object | None = None, **settings: str) -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        *,
+        provider: object | None = None,
+        accounts: bool = False,
+        **settings: str,
+    ) -> None:
+        if accounts:
+            settings = {
+                "AUTH_PROVIDER": "accounts",
+                "PUBLIC_BASE_URL": "https://testserver",
+            } | settings
         self.settings: Settings = load_settings(env(**settings))
         self.clock = Clock()
         self.db = Database(tmp_path / "v.db")
@@ -74,6 +91,17 @@ class WebRig:
         self.people = PeopleStore(
             self.db, owner_email=self.settings.owner_email, audit=self.audit, clock=self.clock
         )
+        self.accounts: AccountService | None = None
+        if accounts:
+            self.accounts = AccountService(
+                settings=self.settings,
+                db=self.db,
+                audit=self.audit,
+                people=self.people,
+                clock=self.clock,
+                passwords=Passwords(CHEAP_HASH),
+            )
+            provider = AccountsProvider(self.accounts.sessions)
         self.provider = provider or FakeProvider()
         self.csrf = CsrfProtector(self.settings.secret_key)
         self.snapshot = SnapshotStore(self.db)
@@ -103,11 +131,17 @@ class WebRig:
             keyer=Keyer(self.settings.secret_key),
             visibility=VisibilityConfig("advisor", "noadvisor", (), CLOSED, KNOWN),
             clock=self.clock,
+            accounts=self.accounts,
         )
         self.app: FastAPI = create_app(self.ctx)
 
     def client(self, email: str | None = None, **kw: object) -> httpx.AsyncClient:
-        headers = {IDENTITY_HEADER: email} if email else {}
+        headers: dict[str, str] = {}
+        if email and self.accounts is not None:
+            # signed in the way the provider knows: a live session for this address
+            headers["Cookie"] = f"__Host-session={self.accounts.sessions.create(email)}"
+        elif email:
+            headers[IDENTITY_HEADER] = email
         transport = httpx.ASGITransport(app=self.app, raise_app_exceptions=False)
         return httpx.AsyncClient(
             transport=transport,

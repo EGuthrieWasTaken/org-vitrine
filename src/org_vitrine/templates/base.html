@@ -20,6 +20,12 @@
 {% endif %}
 </nav>
 <span class="muted">{{ user.display_name }}</span>
+{% if can_log_out %}
+<form method="post" action="/logout" class="inline">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="secondary">Sign out</button>
+</form>
+{% endif %}
 {% endif %}
 {% endblock %}
 </header>

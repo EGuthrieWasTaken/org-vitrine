@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from org_vitrine.web import errors, settings_page, status_page, views
+from org_vitrine.web import accounts_pages, errors, settings_page, status_page, views
 from org_vitrine.web.context import AppContext
 from org_vitrine.web.hardening import HardeningMiddleware
 from org_vitrine.web.limits import BodyLimitMiddleware
@@ -42,5 +42,7 @@ def create_app(
         app.include_router(settings_page.router)
         app.include_router(status_page.router)
         app.include_router(views.router)
+        if ctx.accounts is not None:
+            app.include_router(accounts_pages.router)
         app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

@@ -11,7 +11,7 @@ from fastapi import Depends
 from pydantic import BaseModel
 
 from org_vitrine.auth.permissions import Action, Role, User
-from org_vitrine.web.deps import require, require_post, verify_csrf
+from org_vitrine.web.deps import require, require_post, verify_csrf, verify_same_origin
 from tests.support.routes import api_routes
 from tests.support.webrig import IDENTITY_HEADER, OWNER, FakeProvider, WebRig
 
@@ -316,22 +316,48 @@ async def test_an_unauthenticated_post_is_refused(rig: WebRig) -> None:
     assert r.status_code == 401
 
 
-def test_every_route_that_changes_state_checks_for_forgery(rig: WebRig) -> None:
-    """Fails if a route that is not a GET lacks the forgery check (design.md decision 3)."""
+def calls_of(dependant: object) -> set[object]:
+    found = {getattr(dependant, "call", None)}
+    for sub in getattr(dependant, "dependencies", []):
+        found |= calls_of(sub)
+    return found
 
-    def calls(dependant: object) -> set[object]:
-        found = {getattr(dependant, "call", None)}
-        for sub in getattr(dependant, "dependencies", []):
-            found |= calls(sub)
-        return found
 
+#: The only routes a person may POST to before they are signed in. They cannot have an
+#: identity-bound token, so each must at least check that the request came from this site.
+PRE_LOGIN_FORMS = {"/login", "/accept/{token}", "/accept/{token}/confirm"}
+
+
+def unprotected_routes(app: object) -> list[str]:
     unprotected = []
-    routes = api_routes(rig.app)
+    routes = api_routes(app)  # type: ignore[arg-type]
     assert len(routes) > 5  # the included routers were found, not silently skipped
     for route in routes:
-        if route.methods - {"GET", "HEAD", "OPTIONS"} and verify_csrf not in calls(route.dependant):
+        if not route.methods - {"GET", "HEAD", "OPTIONS"}:
+            continue
+        found = calls_of(route.dependant)
+        ok = (verify_same_origin if route.path in PRE_LOGIN_FORMS else verify_csrf) in found
+        if not ok:
             unprotected.append(f"{sorted(route.methods)} {route.path}")
-    assert unprotected == []
+    return unprotected
+
+
+def test_every_route_that_changes_state_checks_for_forgery(rig: WebRig) -> None:
+    """Fails if a route that is not a GET lacks the forgery check (design.md decision 3)."""
+    assert unprotected_routes(rig.app) == []
+
+
+def test_every_route_of_the_accounts_provider_checks_for_forgery(tmp_path: Path) -> None:
+    accounts = WebRig(tmp_path, accounts=True)
+    paths = {r.path for r in api_routes(accounts.app)}
+    assert paths >= PRE_LOGIN_FORMS  # the pre-login forms were found, so they were checked
+    assert unprotected_routes(accounts.app) == []
+
+
+def test_a_pre_login_form_is_only_exempt_by_name(rig: WebRig) -> None:
+    """The exemption is a short list of paths; a new POST route is not covered by it."""
+    assert {"/login", "/accept/{token}", "/accept/{token}/confirm"} == PRE_LOGIN_FORMS
+    assert not PRE_LOGIN_FORMS & {r.path for r in api_routes(rig.app)}  # none under Access
 
 
 def test_the_identity_header_name_is_only_a_test_device() -> None:

@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from org_vitrine.auth.accounts import AccountService
 from org_vitrine.auth.csrf import CsrfProtector
 from org_vitrine.auth.identity import IdentityProvider
 from org_vitrine.auth.people import PeopleStore
@@ -50,3 +51,5 @@ class AppContext:
     nudge_seconds: float = 1.0
     #: Wakes the sync worker; a no-op until the runtime installs the real one.
     wake_sync: Callable[[], None] = field(default=lambda: None)
+    #: The app-managed accounts service; None under the Access provider.
+    accounts: AccountService | None = None

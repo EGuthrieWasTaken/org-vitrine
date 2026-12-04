@@ -103,7 +103,11 @@ def render(
     ctx = request.app.state.ctx
     token = ctx.csrf.token(user.email) if user is not None else ""
     html = _env.get_template(template).render(
-        request_id=request_id(request), user=user, csrf_token=token, **context
+        request_id=request_id(request),
+        user=user,
+        csrf_token=token,
+        can_log_out=user is not None and ctx.accounts is not None,
+        **context,
     )
     return HTMLResponse(html, status_code=status)
 
@@ -111,6 +115,7 @@ def render(
 # page name -> (status, template)
 REFUSAL = ("refused.html", 403)
 UNAUTHENTICATED = ("unauthenticated.html", 401)
+INVITATION_INVALID = ("invitation_invalid.html", 404)
 FORGERY = ("forgery.html", 403)
 NOT_FOUND = ("not_found.html", 404)
 BAD_REQUEST = ("bad_request.html", 400)

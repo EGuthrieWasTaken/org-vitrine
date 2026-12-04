@@ -55,6 +55,22 @@ class Spec:
     min_length: int = 1
 
 
+#: The settings each login provider reads, by environment name. ``docs/access.md`` explains each
+#: one; ``tests/test_access_doc.py`` fails if a provider starts reading a setting that is missing
+#: from here or the document.
+PROVIDER_SETTINGS: dict[str, tuple[str, ...]] = {
+    "access": ("ACCESS_TEAM_DOMAIN", "ACCESS_AUD"),
+    "accounts": (
+        "PUBLIC_BASE_URL",
+        "DEV_ALLOW_INSECURE_HTTP",
+        "ACCOUNTS_REQUIRE_TOTP",
+        "ACCOUNTS_INVITE_TTL_HOURS",
+        "ACCOUNTS_SESSION_IDLE_HOURS",
+        "ACCOUNTS_SESSION_MAX_DAYS",
+        "TRUSTED_IP_HEADER",
+    ),
+}
+
 SETTINGS: tuple[Spec, ...] = (
     Spec(
         "AUTH_PROVIDER",

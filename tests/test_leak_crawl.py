@@ -8,6 +8,7 @@ that mark private data, raw backend ids, the people's addresses, and the owner-o
 It also sends those canaries *in* the request, so a page that echoes its input is found too.
 """
 
+import html
 import logging
 import re
 from dataclasses import dataclass, replace
@@ -16,6 +17,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from org_vitrine.auth.permissions import Role
 from org_vitrine.projection.model import PublicComment
 from tests.support.fixtures import CANARIES
 from tests.support.leakscan import find_leaks
@@ -96,6 +98,13 @@ class Crawler:
         snap = rig.snapshot.load()
         self.keys = [p.item.key for p in snap.items] if snap else []
         self.emails = [OWNER, COMMENTER, VIEWER]
+        self.tokens = ["x" * 43]
+        if rig.accounts is not None:  # a real invitation, so the pages behind a good link are seen
+            self.tokens.append(
+                rig.accounts.invite(
+                    actor=OWNER, email="invitee@example.org", display_name="Ina", role=Role.VIEWER
+                )
+            )
 
     def extra_strings(self, who: str) -> list[str]:
         extra = [OWNER_ONLY_CODE] if who != "owner" else []
@@ -112,9 +121,15 @@ class Crawler:
             problems.append(f"status {response.status_code}")
         if "x-request-id" not in response.headers:
             problems.append("no request id")
-        if not echo_ok and response.status_code in (400, 403, 404, 413) and "<h1>" in response.text:
-            unsafe = [v for v in HOSTILE_VALUES if len(v) > 6 and v in response.text]
-            problems += [f"echoed {v[:30]!r}" for v in unsafe if v != "caf%C3%A9"]
+        if (
+            not echo_ok
+            and response.status_code in (400, 401, 403, 404, 413, 429)
+            and "<h1>" in response.text
+        ):
+            # a value typed into a form comes back escaped if it comes back at all
+            shown = response.text + html.unescape(response.text)
+            tried = [v for v in (*HOSTILE_VALUES, *HOSTILE_FORM) if 6 < len(v) <= 100]
+            problems += [f"echoed {v[:30]!r}" for v in tried if v in shown and v != "caf%C3%A9"]
         for problem in problems:
             self.findings.append(Finding(who, method, path, str(problem)))
 
@@ -122,6 +137,9 @@ class Crawler:
         names = re.findall(r"{(\w+)}", template)
         if not names:
             return [template]
+        if names == ["token"]:
+            values = [*self.tokens, *(HOSTILE_VALUES if hostile_values else [])]
+            return [template.format(token=v) for v in values]
         if names != ["key"]:
             raise AssertionError(f"the crawl cannot fill {names} in {template}: teach it")
         values = list(self.keys)
@@ -176,6 +194,12 @@ async def rig(tmp_path: Path) -> WebRig:
     return web
 
 
+@pytest.fixture
+async def accounts_rig(tmp_path: Path) -> WebRig:
+    web, _ = await populated(tmp_path, accounts=True)
+    return web
+
+
 def table_sizes(rig: WebRig) -> dict[str, int]:
     return {
         t: rig.db.one(f"SELECT COUNT(*) AS n FROM {t}")["n"]  # noqa: S608
@@ -190,6 +214,19 @@ async def test_every_route_as_every_role_leaks_nothing(rig: WebRig) -> None:
     crawler = Crawler(rig)
     await crawler.crawl()
     assert crawler.requests > 500, "the crawl visited suspiciously few pages"
+    assert [str(f) for f in crawler.findings] == []
+
+
+async def test_every_route_under_the_accounts_provider_leaks_nothing_either(
+    accounts_rig: WebRig,
+) -> None:
+    crawler = Crawler(accounts_rig)
+    await crawler.crawl()
+    routes = {r.path for r in api_routes(accounts_rig.app)}
+    assert routes >= {"/login", "/logout", "/accept/{token}", "/accept/{token}/confirm"}
+    assert routes >= {"/settings/accounts/invite", "/settings/accounts/reissue"}
+    assert {path for path, _who in crawler.visited} >= routes
+    assert crawler.requests > 700, "the crawl visited suspiciously few pages"
     assert [str(f) for f in crawler.findings] == []
 
 

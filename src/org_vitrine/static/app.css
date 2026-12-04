@@ -71,3 +71,5 @@ button.secondary { background: transparent; color: var(--accent); }
 h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
 .comment .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 li.item > a { font-weight: 600; margin-right: 0.5rem; }
+form.inline { display: inline; margin: 0; }
+code.wrap { overflow-wrap: anywhere; }

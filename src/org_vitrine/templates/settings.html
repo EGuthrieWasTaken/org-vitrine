@@ -4,6 +4,14 @@
 <h1>People and roles</h1>
 {% if notice %}<p class="banner" role="status">{{ notice }}</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if invite %}
+<section class="banner" role="status" aria-labelledby="invite-title">
+<h2 id="invite-title">Invitation link for {{ invite.email }}</h2>
+<p>Copy this link now and send it to the person. It is not shown again.</p>
+<p><code class="wrap">{{ invite.link }}</code></p>
+<p class="muted">The link works once and expires in {{ ttl_hours }} hours.</p>
+</section>
+{% endif %}
 <p class="muted">You are the owner (set in the configuration). The owner cannot be removed or demoted here. Changes apply on the person's next request.</p>
 
 <h2>People</h2>
@@ -54,12 +62,36 @@
 <input type="hidden" name="email" value="{{ person.email }}">
 <button type="submit" class="secondary">Remove</button>
 </form>
+{% if accounts %}
+<form method="post" action="/settings/accounts/reissue">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="email" value="{{ person.email }}">
+<button type="submit" class="secondary">Reissue invitation</button>
+</form>
+{% if person.email in pending %}<span class="muted">Invitation open until {{ pending[person.email] | utc }}</span>{% endif %}
+{% endif %}
 </td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
 
+{% if accounts %}
+<h2>Invite a person</h2>
+<form method="post" action="/settings/accounts/invite">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="invite-email">Email address</label>
+<input id="invite-email" type="email" name="email" value="{{ form.email }}" maxlength="320" required>
+<label for="invite-name">Display name (shown as the author of their comments)</label>
+<input id="invite-name" type="text" name="display_name" value="{{ form.display_name }}" maxlength="200" required>
+<label for="invite-role">Role</label>
+<select id="invite-role" name="role">
+<option value="commenter"{% if form.role != "viewer" %} selected{% endif %}>commenter (can read and comment)</option>
+<option value="viewer"{% if form.role == "viewer" %} selected{% endif %}>viewer (can read only)</option>
+</select>
+<p><button type="submit">Invite person</button></p>
+</form>
+{% else %}
 <h2>Add a person</h2>
 <form method="post" action="/settings/people/add">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -74,7 +106,8 @@
 </select>
 <p><button type="submit">Add person</button></p>
 </form>
-{% block provider_forms %}{% endblock %}
+{% endif %}
+
 
 <h2>Recent changes</h2>
 <table>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form
@@ -22,6 +23,16 @@ NOTICES = {
     "name": "The display name was changed.",
     "removed": "The person was removed.",
 }
+
+
+@dataclass(frozen=True)
+class InviteShown:
+    """A new invitation link, shown once, in the response to the form that made it."""
+
+    email: str
+    link: str
+
+
 _EMAIL = Form(max_length=320)
 _NAME = Form(max_length=200)
 _ROLE = Form(max_length=20)
@@ -33,11 +44,17 @@ def _show(
     notice: str | None = None,
     error: str | None = None,
     form: dict[str, str] | None = None,
+    invite: InviteShown | None = None,
     status: int = 200,
 ) -> Response:
     ctx = context_of(request)
     owner = ctx.people.lookup(ctx.settings.owner_email)
     assert owner is not None
+    pending = (
+        {p.email: p.expires_at for p in ctx.accounts.invitations.pending()}
+        if ctx.accounts is not None
+        else {}
+    )
     return pages.render(
         request,
         "settings.html",
@@ -47,6 +64,10 @@ def _show(
         audit=ctx.audit.recent(AUDIT_LINES),
         notice=notice,
         error=error,
+        accounts=ctx.accounts is not None,
+        ttl_hours=ctx.settings.accounts_invite_ttl_hours,
+        pending=pending,
+        invite=invite,
         form={"email": "", "display_name": "", "role": "commenter", **(form or {})},
     )
 

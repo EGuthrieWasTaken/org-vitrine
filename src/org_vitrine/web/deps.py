@@ -49,6 +49,14 @@ async def authenticate(request: Request) -> User:
     return user
 
 
+async def verify_same_origin(request: Request) -> None:
+    """For the few forms a person submits before they are signed in (login, accepting an
+    invitation). There is no identity to bind a token to yet, so the proof that the request came
+    from this site is the whole check."""
+    if not same_origin(request, context_of(request).settings.public_base_url):
+        raise Refuse(pages.FORGERY)
+
+
 async def verify_csrf(request: Request, user: Annotated[User, Depends(authenticate)]) -> None:
     ctx = context_of(request)
     if not same_origin(request, ctx.settings.public_base_url):
