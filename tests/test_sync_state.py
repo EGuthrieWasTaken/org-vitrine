@@ -142,6 +142,45 @@ def test_a_cycle_is_due_when_its_time_comes_or_when_asked_for(status: SyncStatus
     assert status.due(now=160)
 
 
+def test_a_start_makes_the_next_cycle_due_whatever_state_the_last_run_left(
+    status: SyncStatusStore,
+) -> None:
+    for state, next_at in ((SyncState.OK, 160), (SyncState.AUTH_FAILED, 700), (None, None)):
+        if state is None:
+            status.record_failure(
+                now=100,
+                state=SyncState.MISCONFIGURED,
+                code="contract_mismatch",
+                next_attempt_at=None,
+            )
+        elif state is SyncState.OK:
+            status.record_success(now=100, complete=True, next_attempt_at=next_at or 0)
+        else:
+            status.record_failure(now=100, state=state, code="auth_failed", next_attempt_at=next_at)
+        before = status.get(now=101)
+        assert not status.due(now=101)
+        status.request_start(now=101)
+        assert status.due(now=101)
+        after = status.get(now=101)
+        assert (after.state, after.since, after.failures, after.last_error_code) == (
+            before.state,
+            before.since,
+            before.failures,
+            before.last_error_code,
+        )
+
+
+def test_a_start_does_not_use_up_the_sync_now_allowance(status: SyncStatusStore) -> None:
+    status.record_success(now=100, complete=True, next_attempt_at=160)
+    status.request_start(now=101)
+    assert status.request_sync(now=101)  # a person's request right after a start is not refused
+
+
+def test_a_start_on_a_new_database_changes_nothing(status: SyncStatusStore) -> None:
+    status.request_start(now=5)
+    assert status.due(now=5) and status.get(now=5).state is SyncState.LOADING
+
+
 def test_misconfigured_is_not_retried_on_its_own_but_sync_now_retries(
     status: SyncStatusStore,
 ) -> None:

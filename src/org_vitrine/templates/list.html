@@ -3,6 +3,10 @@
 {% block title %}Task progress{% endblock %}
 {% block main %}
 <h1>Task progress</h1>
+{% if withheld %}
+{# A backend that does not match the settings may be misparsed, so non-owners are shown nothing. #}
+<p>This page is not available right now. Please check again later.</p>
+{% else %}
 {% include "_freshness.html" %}
 {% if tree is none %}
 {# Before the first read finishes there is nothing to list, and that is not the same as nothing shared. #}
@@ -33,6 +37,7 @@
 {% if tree.flat_archived %}
 <h3>Other archived work</h3>
 {{ flat(tree.flat_archived, tree) }}
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

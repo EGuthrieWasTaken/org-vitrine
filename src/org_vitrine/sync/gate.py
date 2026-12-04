@@ -41,7 +41,7 @@ class ContractGate:
             self._on_report(report)
             if not report.ok:
                 log.error("backend_contract_mismatch problems=%s", ",".join(report.problems))
-                raise e.ContractMismatchError("contract_mismatch")
+                raise e.ContractMismatchError(e.CONTRACT_MISMATCH)
             for warning in report.warnings:
                 log.warning("backend_contract_warning code=%s", warning)
             self._verified = True

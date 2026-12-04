@@ -37,6 +37,7 @@ The notice at the top of every data page while the first read is still running.
 
 The main list.
 
+- This page is not available right now. Please check again later.
 - The first read of the data is still loading. Check again in a minute.
 - Nothing has been shared yet.
 - Read only. Archived work counts in its project's progress when it can be matched to the project.

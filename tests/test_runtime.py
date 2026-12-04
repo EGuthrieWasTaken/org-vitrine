@@ -153,3 +153,53 @@ def test_a_nudge_brings_the_next_cycle_forward_but_never_past_a_backoff(tmp_path
     status.record_failure(now=120, state=SyncState.CONFLICT, code="conflict", next_attempt_at=400)
     status.nudge(now=121, delay=0)  # backing off from a failure: the delay stays
     assert status.get(now=121).next_attempt_at == 400
+
+
+async def test_a_restart_against_a_backend_that_no_longer_matches_shows_non_owners_nothing(
+    tmp_path: Path,
+) -> None:
+    """advisor-visibility, "Tag missing in the backend", with data left by an earlier run."""
+    first = runtime_for(make_backend(), tmp_path)
+    first.ctx.provider = _header_provider()
+    async with first.app.router.lifespan_context(first.app):
+        await until(lambda: (m := first.ctx.snapshot.meta()) is not None and m.complete)
+
+    # The same database, but the backend's tag list has lost the shared tag.
+    second = runtime_for(make_backend(allowed_tags=["noadvisor"]), tmp_path)
+    second.ctx.provider = _header_provider()
+    viewer = "vera@example.org"
+    second.ctx.people.add(actor=OWNER, email=viewer, display_name="Vera Viewer", role=Role.VIEWER)
+    async with second.app.router.lifespan_context(second.app):
+        await until(
+            lambda: (
+                second.ctx.sync_status.get(now=second.ctx.clock()).state is SyncState.MISCONFIGURED
+            )
+        )
+        transport = httpx.ASGITransport(app=second.app)
+        pages = {}
+        for who in (OWNER, viewer):
+            async with httpx.AsyncClient(
+                transport=transport, base_url="https://testserver", headers={IDENTITY_HEADER: who}
+            ) as c:
+                pages[who] = (await c.get("/")).text
+    assert "Research Project Alpha" in pages[OWNER]  # the owner is told why, with the old data
+    assert "Research Project Alpha" not in pages[viewer]
+    assert "not available right now" in pages[viewer]
+
+
+async def test_a_restart_tries_a_stored_misconfiguration_again(tmp_path: Path) -> None:
+    """docs/sync.md: "Sync now" and a restart both try again once the owner fixed the settings."""
+    wrong = runtime_for(make_backend(allowed_tags=["noadvisor"]), tmp_path)
+    wrong.ctx.provider = _header_provider()
+    async with wrong.app.router.lifespan_context(wrong.app):
+        await until(
+            lambda: (
+                wrong.ctx.sync_status.get(now=wrong.ctx.clock()).state is SyncState.MISCONFIGURED
+            )
+        )
+
+    fixed = runtime_for(make_backend(), tmp_path)  # the same database, a backend that matches
+    fixed.ctx.provider = _header_provider()
+    async with fixed.app.router.lifespan_context(fixed.app):
+        await until(lambda: fixed.ctx.sync_status.get(now=fixed.ctx.clock()).state is SyncState.OK)
+        assert fixed.ctx.snapshot.meta() is not None

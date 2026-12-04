@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from org_vitrine.store.db import Database
 from org_vitrine.sync.state import FAILURE_STATES, SYNC_NOW_MIN_GAP_SECONDS, SyncState
@@ -102,6 +102,18 @@ class SyncStatusStore:
                     sync_requested_at=old.sync_requested_at,
                 )
             )
+
+    def request_start(self, *, now: float) -> None:
+        """Make the next cycle due now, whatever the last run left behind.
+
+        The stored schedule belongs to the run that wrote it; a restart is a reason to look again,
+        even from a state that is never retried on its own. Nothing else about the state changes,
+        and a person's "sync now" allowance is not used up.
+        """
+        with self._db.transaction():
+            old = self._row()
+            if old is not None:
+                self._save(replace(old, next_attempt_at=int(now)))
 
     def request_sync(self, *, now: float, min_gap: int = SYNC_NOW_MIN_GAP_SECONDS) -> bool:
         """Ask for a cycle now. Refused when the last request was less than ``min_gap`` ago."""

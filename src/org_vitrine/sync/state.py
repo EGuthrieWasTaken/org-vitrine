@@ -16,6 +16,9 @@ from enum import StrEnum
 
 from org_vitrine.backend import errors as e
 
+#: The code the startup check leaves in the stored state; the pages withhold data on it.
+CONTRACT_MISMATCH = e.CONTRACT_MISMATCH
+
 
 class SyncState(StrEnum):
     OK = "ok"

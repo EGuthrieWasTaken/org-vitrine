@@ -134,6 +134,9 @@ def build_runtime(
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         outbox.recover(now=clock())  # comments that were being written when the last run ended
+        # A start is a request for a cycle: the stored schedule belongs to the last run, and the
+        # startup check has to run before anything the last run read is trusted again.
+        sync_status.request_start(now=clock())
         task = asyncio.create_task(worker.run_forever(), name="sync-worker")
         try:
             yield

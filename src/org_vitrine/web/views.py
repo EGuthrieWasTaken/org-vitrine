@@ -20,6 +20,7 @@ from org_vitrine.projection.model import PublicComment, PublicItem
 from org_vitrine.projection.tree import Tree, build_tree
 from org_vitrine.store.outbox import Status
 from org_vitrine.store.snapshot import Snapshot
+from org_vitrine.sync.state import CONTRACT_MISMATCH, SyncState
 from org_vitrine.web import messages, pages
 from org_vitrine.web.context import AppContext
 from org_vitrine.web.deps import context_of, require, require_post
@@ -38,6 +39,20 @@ def _not_found(request: Request) -> Response:
     return pages.render(request, *pages.NOT_FOUND, fixed=True)
 
 
+def _withheld(ctx: AppContext, user: User) -> bool:
+    """Whether this person is shown no data at all.
+
+    A backend that does not match the settings may be misparsed (org-backend-boundary spec), so
+    only the owner, who is told why, sees what an earlier run left in the snapshot. Any other
+    failure, a missing task file or a refused Host header included, keeps the last good data with
+    a warning.
+    """
+    if user.role is Role.OWNER:
+        return False
+    status = ctx.sync_status.get(now=ctx.clock())
+    return status.state is SyncState.MISCONFIGURED and status.last_error_code == CONTRACT_MISMATCH
+
+
 def _archived_groups(snapshot: Snapshot, tree: Tree) -> list[tuple[str, tuple[str, ...]]]:
     """Archived items that belong to a visible project, in the order the projects are listed."""
     return [
@@ -50,10 +65,16 @@ def _archived_groups(snapshot: Snapshot, tree: Tree) -> list[tuple[str, tuple[st
 @router.get("/")
 async def index(request: Request, user: Annotated[User, Depends(require(Action.VIEW))]) -> Response:
     ctx = context_of(request)
-    snapshot = ctx.snapshot.load()
     notice = notice_for(ctx, user)
+    if _withheld(ctx, user):
+        return pages.render(
+            request, "list.html", notice=notice, tree=None, groups=[], empty=False, withheld=True
+        )
+    snapshot = ctx.snapshot.load()
     if snapshot is None:
-        return pages.render(request, "list.html", notice=notice, tree=None, groups=[], empty=False)
+        return pages.render(
+            request, "list.html", notice=notice, tree=None, groups=[], empty=False, withheld=False
+        )
     tree = _tree(snapshot)
     nothing = not snapshot.items
     return pages.render(
@@ -63,6 +84,7 @@ async def index(request: Request, user: Annotated[User, Depends(require(Action.V
         tree=tree,
         groups=_archived_groups(snapshot, tree),
         empty=nothing and snapshot.meta.complete,
+        withheld=False,
     )
 
 
@@ -123,7 +145,7 @@ def _item_page(
     draft: str = "",
 ) -> Response:
     ctx = context_of(request)
-    snapshot = ctx.snapshot.load()
+    snapshot = None if _withheld(ctx, user) else ctx.snapshot.load()
     if snapshot is None:
         return _not_found(request)
     tree = _tree(snapshot)
@@ -178,6 +200,8 @@ async def post_comment(
     text: Annotated[str, Form(max_length=RAW_TEXT_LIMIT)],
 ) -> Response:
     ctx = context_of(request)
+    if _withheld(ctx, user):
+        return _not_found(request)
     try:
         ctx.comments.submit(user, key, text)
         ctx.sync_status.nudge(now=ctx.clock(), delay=ctx.nudge_seconds)

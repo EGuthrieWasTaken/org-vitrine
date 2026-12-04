@@ -57,6 +57,10 @@ class ProtocolError(TransportError):
     """The reply was not a well-formed JSON-RPC tool result."""
 
 
+#: The code left in the sync state when the startup check fails. The pages withhold data on it.
+CONTRACT_MISMATCH = "contract_mismatch"
+
+
 class ContractMismatchError(BackendError):
     """The backend does not look like the settings say it should (startup contract check).
 
@@ -150,7 +154,7 @@ _BY_CODE: dict[str, type[BackendError]] = {
     "nothing_to_commit": NothingToCommitError,
     "too_many_changes": TooManyChangesError,
     "auth_failed": AuthFailedError,
-    "contract_mismatch": ContractMismatchError,
+    CONTRACT_MISMATCH: ContractMismatchError,
     "network": TransientError,
     "timeout": TransientError,
 }

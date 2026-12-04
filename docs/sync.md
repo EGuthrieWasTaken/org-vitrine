@@ -42,7 +42,9 @@ poll no more slowly than every 300 seconds, and a refused token no more slowly t
 `Retry-After` is a floor.
 
 A wrong configuration (`misconfigured`) is not retried on its own, because nothing changes
-until the owner fixes the settings. "Sync now" and a restart both try again.
+until the owner fixes the settings. "Sync now" and a restart both try again: starting the service
+makes the next cycle due at once, whatever schedule the last run stored, so the startup check
+against the backend always runs before the page is trusted again.
 
 ## States
 
@@ -58,7 +60,7 @@ data may be out of date.
 | `behind_outside_scope` | The remote changed files outside the backend's folder (strict layout). | Last snapshot, marked out of date. | Retries slowly. | Run the host-side pull. |
 | `unexpected_changes` | Uncommitted or out-of-scope changes the service did not make. | Last snapshot, marked out of date. | Retries slowly; never commits what it did not write. | Inspect the clone on the host. |
 | `auth_failed` | The bearer token or the deploy key was refused. | Last snapshot, marked out of date. | Retries slowly. | Rotate the token or key, then "sync now". |
-| `misconfigured` | The backend refused the Host header, the task file is not there, or the backend does not match the settings. | Last snapshot, marked out of date. | Stops retrying on its own. | Fix the settings and restart, or "sync now". |
+| `misconfigured` | The backend refused the Host header, the task file is not there, or the backend does not match the settings. | The owner sees the last snapshot, marked out of date. When the backend does not match the settings, everyone else is told the page is not available and sees no items, because the data may be misparsed. | Stops retrying on its own. | Fix the settings and restart, or "sync now". |
 
 The state is stored (table `sync_state`) so it survives a restart.
 
