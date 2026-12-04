@@ -120,7 +120,7 @@ def test_the_owner_role_cannot_be_given_on_the_settings_page(people: PeopleStore
 
 def test_adding_the_same_email_twice_is_refused(people: PeopleStore) -> None:
     people.add(actor=OWNER, email="alex@example.org", display_name="Alex Sample", role=Role.VIEWER)
-    with pytest.raises(PeopleError, match="exists"):
+    with pytest.raises(PeopleError, match="already on the list"):
         people.add(
             actor=OWNER, email="ALEX@example.org", display_name="Other Name", role=Role.VIEWER
         )
@@ -186,9 +186,9 @@ def test_a_name_that_is_unsafe_is_not_saved(people: PeopleStore) -> None:
 
 def test_display_names_are_unique_without_regard_to_case(people: PeopleStore) -> None:
     people.add(actor=OWNER, email="alex@example.org", display_name="Alex Sample", role=Role.VIEWER)
-    with pytest.raises(DisplayNameError, match="taken"):
+    with pytest.raises(DisplayNameError, match="already used"):
         people.add(actor=OWNER, email="b@example.org", display_name="alex sample", role=Role.VIEWER)
-    with pytest.raises(DisplayNameError, match="taken"):
+    with pytest.raises(DisplayNameError, match="already used"):
         people.add(actor=OWNER, email="c@example.org", display_name="ALEX SAMPLE", role=Role.VIEWER)
     assert len(people.list()) == 1
 
@@ -197,9 +197,9 @@ def test_uniqueness_covers_non_ascii_case_and_accents_composed_differently(
     people: PeopleStore,
 ) -> None:
     people.add(actor=OWNER, email="a@example.org", display_name="Ångström", role=Role.VIEWER)
-    with pytest.raises(DisplayNameError, match="taken"):
+    with pytest.raises(DisplayNameError, match="already used"):
         people.add(actor=OWNER, email="b@example.org", display_name="ÅNGSTRÖM", role=Role.VIEWER)
-    with pytest.raises(DisplayNameError, match="taken"):
+    with pytest.raises(DisplayNameError, match="already used"):
         people.add(actor=OWNER, email="c@example.org", display_name="Ångström", role=Role.VIEWER)
 
 
@@ -210,7 +210,7 @@ def test_renaming_to_ones_own_name_in_another_case_is_allowed(people: PeopleStor
 
 
 def test_the_owners_fallback_name_is_taken_so_nobody_else_can_use_it(people: PeopleStore) -> None:
-    with pytest.raises(DisplayNameError, match="taken"):
+    with pytest.raises(DisplayNameError, match="already used"):
         people.add(actor=OWNER, email="a@example.org", display_name="Owner", role=Role.VIEWER)
 
 

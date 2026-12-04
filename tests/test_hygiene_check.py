@@ -82,3 +82,9 @@ def test_the_whole_repository_is_clean() -> None:
     root = Path(__file__).resolve().parent.parent
     violations = hc.scan_repository(root)
     assert violations == [], "\n".join(str(v) for v in violations)
+
+
+def test_lock_files_are_not_scanned_for_hostnames() -> None:
+    registry = "https://" + "registry" + DOT + "npmjs" + DOT + "org/axe-core/-/axe-core-1.0.0.tgz"
+    assert rules("tests/a11y/package-lock.json", registry) == set()
+    assert rules("docs/a.md", registry) == {"hostname"}

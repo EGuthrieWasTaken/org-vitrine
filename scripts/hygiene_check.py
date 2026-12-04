@@ -75,7 +75,7 @@ DEPLOY_FILE_RE = re.compile(
 )
 KEY_FILE_RE = re.compile(r"(^|/)(id_(rsa|ed25519|ecdsa|dsa)|[^/]+\.(pem|key|p12|pfx|ppk))$")
 SKIP_CONTENT_RE = re.compile(
-    r"(^|/)requirements[^/]*\.lock$|^LICENSE$|\.(png|jpg|jpeg|gif|ico|pdf|woff2?)$"
+    r"(^|/)requirements[^/]*\.lock$|(^|/)package-lock\.json$|^LICENSE$|\.(png|jpg|jpeg|gif|ico|pdf|woff2?)$"
 )
 
 

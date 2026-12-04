@@ -55,7 +55,7 @@ def _role(value: str) -> Role:
     try:
         return Role(value)
     except ValueError:
-        raise PeopleError("choose the role commenter or viewer") from None
+        raise PeopleError("Choose the role commenter or viewer.") from None
 
 
 @router.get("/settings")

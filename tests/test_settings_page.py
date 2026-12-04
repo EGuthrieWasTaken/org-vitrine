@@ -127,7 +127,7 @@ async def test_an_unsafe_display_name_is_rejected_and_nothing_is_saved(rig: WebR
         email="alex@example.org", display_name="Alex] role: owner | x", role="viewer",
     )  # fmt: skip
     assert r.status_code == 400
-    assert "may not contain" in r.text
+    assert "cannot contain square brackets" in r.text
     assert rig.people.lookup("alex@example.org") is None
 
 
@@ -136,7 +136,7 @@ async def test_a_duplicate_display_name_is_refused(rig: WebRig) -> None:
         rig, OWNER, "/settings/people/add",
         email="alex@example.org", display_name="cam commenter", role="viewer",
     )  # fmt: skip
-    assert r.status_code == 400 and "taken" in r.text
+    assert r.status_code == 400 and "already used" in r.text
     assert rig.people.lookup("alex@example.org") is None
 
 

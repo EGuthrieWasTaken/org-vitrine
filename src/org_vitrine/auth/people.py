@@ -46,10 +46,12 @@ def validate_display_name(raw: str) -> str:
     for ch in text:
         unsafe = unicodedata.category(ch).startswith("C") or ch in _FORBIDDEN
         if unsafe or (ch.isspace() and ch != " "):
-            raise DisplayNameError("a name may not contain control characters, [ ] or |")
+            raise DisplayNameError(
+                "A name cannot contain square brackets, a vertical bar or hidden characters."
+            )
     name = " ".join(part for part in text.split(" ") if part)
     if not 1 <= len(name) <= MAX_NAME:
-        raise DisplayNameError(f"a name must be 1 to {MAX_NAME} characters")
+        raise DisplayNameError(f"A name must be between 1 and {MAX_NAME} characters long.")
     return name
 
 
@@ -60,7 +62,7 @@ def _fold(name: str) -> str:
 def _email(raw: str) -> str:
     email = raw.strip().lower()
     if not EMAIL_RE.fullmatch(email):
-        raise PeopleError("enter a valid email address")
+        raise PeopleError("Enter a valid email address.")
     return email
 
 
@@ -112,21 +114,23 @@ class PeopleStore:
             if row["email"] != except_email:
                 taken.add(_fold(row["display_name"]))
         if _fold(name) in taken:
-            raise DisplayNameError("that name is taken")
+            raise DisplayNameError("That name is already used by someone else.")
 
     def _guard_owner(self, email: str) -> None:
         if email == self._owner:
-            raise ProtectedOwnerError("the owner is set in the configuration and cannot be changed")
+            raise ProtectedOwnerError(
+                "The owner is set in the configuration and cannot be changed here."
+            )
 
     def add(self, *, actor: str, email: str, display_name: str, role: Role) -> None:
         key = _email(email)
         self._guard_owner(key)
         if role not in _ASSIGNABLE:
-            raise PeopleError("choose the role commenter or viewer")
+            raise PeopleError("Choose the role commenter or viewer.")
         name = validate_display_name(display_name)
         with self._db.transaction():
             if self._db.one("SELECT 1 FROM users WHERE email = ?", (key,)):
-                raise PeopleError("that person already exists")
+                raise PeopleError("That person is already on the list.")
             self._check_name_free(name)
             now = int(self._clock())
             try:
@@ -136,7 +140,7 @@ class PeopleStore:
                     (key, name, role.value, now, now),
                 )
             except sqlite3.IntegrityError:
-                raise DisplayNameError("that name is taken") from None
+                raise DisplayNameError("That name is already used by someone else.") from None
             self._audit.record(
                 now=now, actor=actor, action="role.add", detail=f"{key}: none -> {role.value}"
             )
@@ -144,14 +148,14 @@ class PeopleStore:
     def _existing(self, key: str) -> sqlite3.Row:
         row = self._db.one("SELECT display_name, role FROM users WHERE email = ?", (key,))
         if row is None:
-            raise PeopleError("no such person")
+            raise PeopleError("There is no such person.")
         return row
 
     def set_role(self, *, actor: str, email: str, role: Role) -> None:
         key = _email(email)
         self._guard_owner(key)
         if role not in _ASSIGNABLE:
-            raise PeopleError("choose the role commenter or viewer")
+            raise PeopleError("Choose the role commenter or viewer.")
         with self._db.transaction():
             old = self._existing(key)
             now = int(self._clock())

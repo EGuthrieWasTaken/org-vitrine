@@ -44,9 +44,10 @@ org_vitrine = ["templates/*.html", "static/*", "data/*.txt"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -m 'not a11y'"
 markers = [
     "integration: needs a real claude-files-org backend and an SSH git server",
+    "a11y: needs Node, tests/a11y packages and a browser; run with -m a11y",
 ]
 filterwarnings = ["error"]
 
