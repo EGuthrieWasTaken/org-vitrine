@@ -91,7 +91,7 @@ The owner has answered every open question (`proposal.md`, "Decisions"), so no t
 
 ## 10. Release readiness
 
-- [ ] 10.1 Run a threat-model walk against design.md "Risks and Trade-offs" and the leak table, adding a test for any case not yet covered. Verify: a checklist in `docs/security.md` maps each risk and leak surface to the test that covers it, and every row names a test that exists.
+- [x] 10.1 Run a threat-model walk against design.md "Risks and Trade-offs" and the leak table, adding a test for any case not yet covered. Verify: a checklist in `docs/security.md` maps each risk and leak surface to the test that covers it, and every row names a test that exists.
 - [ ] 10.2 Run the full integration matrix on both layouts and the leak crawl on a long-lived fixture with hundreds of items, with the owner's laptop helper pushing edits throughout. Verify: no comment is lost or duplicated, the call budget is never exceeded, and the leak crawl is clean.
 - [x] 10.3 Confirm the roadmap seams (design.md decision 14): the attachments namespace, the permission-list-ready role table and the typed worker queue exist and are covered by a test. Verify: tests show a second job type can be queued and processed without changing the comment path.
 - [ ] 10.4 Final documentation and hygiene pass: every document's commands run, the hygiene scan is clean on the whole history, and the pull request description records the final decisions. Verify: CI is green on the release candidate, and the owner signs off in the pull request.

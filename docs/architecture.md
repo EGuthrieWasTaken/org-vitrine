@@ -36,5 +36,5 @@ check (`sync/gate.py`), and a mismatch stops it in the `misconfigured` state.
 
 Documents that grow with the code: [configuration](configuration.md) (generated from
 `settings.py`), `sync.md`, `access.md`, `backend-contract.md`, `comments.md`, `deployment.md`,
-`operations.md`, `security.md` and `messages.md`, each added by the task group that builds the
-behavior it describes.
+`operations.md`, [security](security.md) (the threat-model checklist) and `messages.md`, each
+added by the task group that builds the behavior it describes.

@@ -17,6 +17,9 @@ hostnames or IP addresses, and no real org content (titles, tags, notes, dates).
 - One commit per task group, with that group's tests and documentation, and CI green before the
   next group starts. Commit messages never contain private content, comment text or item titles.
 - Never skip, loosen or delete a test to make CI green. A failing leak test is a stop-ship defect.
+- A new backend field, tool call, route, setting or log line gets its row in [security](security.md)
+  and a test, before the change. A risk or a leak surface added to `design.md` fails
+  `tests/test_security_doc.py` until the document has its row.
 - Add a dependency only when you also record why in `design.md` (decision 1, "Dependencies").
   Prefer the standard library.
 - The service never calls an org write tool other than `org_add_note`, and no code edits a task
