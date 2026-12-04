@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block main %}
+<h1>People and roles</h1>
+{% if notice %}<p class="banner" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p class="muted">You are the owner (set in the configuration). The owner cannot be removed or demoted here. Changes apply on the person's next request.</p>
+
+<h2>People</h2>
+<table>
+<thead><tr><th scope="col">Person</th><th scope="col">Display name</th><th scope="col">Role</th><th scope="col">Actions</th></tr></thead>
+<tbody>
+<tr>
+<td>{{ owner.email }}</td>
+<td>
+<form method="post" action="/settings/people/name">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="email" value="{{ owner.email }}">
+<label for="name-owner" class="muted">Display name</label>
+<input id="name-owner" type="text" name="display_name" value="{{ owner.display_name }}" maxlength="200" required>
+<button type="submit">Save name</button>
+</form>
+</td>
+<td>owner</td>
+<td class="muted">Set in the configuration</td>
+</tr>
+{% for person in people %}
+<tr>
+<td>{{ person.email }}</td>
+<td>
+<form method="post" action="/settings/people/name">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="email" value="{{ person.email }}">
+<label for="name-{{ loop.index }}" class="muted">Display name</label>
+<input id="name-{{ loop.index }}" type="text" name="display_name" value="{{ person.display_name }}" maxlength="200" required>
+<button type="submit">Save name</button>
+</form>
+</td>
+<td>
+<form method="post" action="/settings/people/role">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="email" value="{{ person.email }}">
+<label for="role-{{ loop.index }}" class="muted">Role</label>
+<select id="role-{{ loop.index }}" name="role">
+<option value="commenter"{% if person.role.value == "commenter" %} selected{% endif %}>commenter</option>
+<option value="viewer"{% if person.role.value == "viewer" %} selected{% endif %}>viewer</option>
+</select>
+<button type="submit">Save role</button>
+</form>
+</td>
+<td>
+<form method="post" action="/settings/people/remove">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="email" value="{{ person.email }}">
+<button type="submit" class="secondary">Remove</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+<h2>Add a person</h2>
+<form method="post" action="/settings/people/add">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="add-email">Email address</label>
+<input id="add-email" type="email" name="email" value="{{ form.email }}" maxlength="320" required>
+<label for="add-name">Display name (shown as the author of their comments)</label>
+<input id="add-name" type="text" name="display_name" value="{{ form.display_name }}" maxlength="200" required>
+<label for="add-role">Role</label>
+<select id="add-role" name="role">
+<option value="commenter"{% if form.role != "viewer" %} selected{% endif %}>commenter (can read and comment)</option>
+<option value="viewer"{% if form.role == "viewer" %} selected{% endif %}>viewer (can read only)</option>
+</select>
+<p><button type="submit">Add person</button></p>
+</form>
+{% block provider_forms %}{% endblock %}
+
+<h2>Recent changes</h2>
+<table>
+<thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Detail</th></tr></thead>
+<tbody>
+{% for event in audit %}
+<tr><td>{{ event.at | utc }}</td><td>{{ event.actor }}</td><td>{{ event.action }}</td><td>{{ event.detail }}</td></tr>
+{% else %}
+<tr><td colspan="4" class="muted">Nothing yet.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endblock %}

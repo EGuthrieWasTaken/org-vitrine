@@ -7,6 +7,7 @@ text (advisor-access spec, "Refusals reveal nothing").
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,12 +26,25 @@ _env = jinja2.Environment(
 )
 
 
+def _utc(value: int | float | None) -> str:
+    if value is None:
+        return "never"
+    return datetime.fromtimestamp(value, UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+_env.filters["utc"] = _utc
+
+
 def request_id(request: Request) -> str:
     return str(getattr(request.state, "request_id", "unknown"))
 
 
-def render(request: Request, template: str, status: int = 200, **context: Any) -> HTMLResponse:
-    user = getattr(request.state, "user", None)
+def render(
+    request: Request, template: str, status: int = 200, *, fixed: bool = False, **context: Any
+) -> HTMLResponse:
+    """Render a page. A ``fixed`` page (refusal, not found, error) never shows who is signed in,
+    so two different people refused for two different reasons see the same page."""
+    user = None if fixed else getattr(request.state, "user", None)
     ctx = request.app.state.ctx
     token = ctx.csrf.token(user.email) if user is not None else ""
     html = _env.get_template(template).render(

@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 def _page(request: Request, page: tuple[str, int]) -> Response:
     template, status = page
-    return pages.render(request, template, status)
+    return pages.render(request, template, status, fixed=True)
 
 
 async def _refuse(request: Request, exc: Exception) -> Response:
@@ -28,7 +28,7 @@ async def _refuse(request: Request, exc: Exception) -> Response:
         login = getattr(request.app.state.ctx.provider, "login_path", None)
         if login and request.method in ("GET", "HEAD"):
             return RedirectResponse(login, status_code=303)
-    return pages.render(request, exc.template, exc.status)
+    return pages.render(request, exc.template, exc.status, fixed=True)
 
 
 async def _http_exception(request: Request, exc: Exception) -> Response:
