@@ -246,7 +246,7 @@ Roles are stored in SQLite, keyed by lowercase email, with a display name chosen
 
 *Which tags are shown.* Only tags listed in `ADVISOR_VISIBLE_TAGS` (default none) are displayed on an item. The shared and hide tags themselves are never displayed.
 
-*File-wide exposure check.* If the file's own `FILETAGS` contained `advisor`, every item would inherit it. The sync worker compares the count of visible items with the count of all items and shows the owner a warning when they are equal and more than a few.
+*File-wide exposure check.* If the file's own `FILETAGS` contained `advisor`, every item would inherit it. The sync worker compares the count of visible items with the count of all items and shows the owner a warning when they are equal and more than a few. The count of all items comes from an unfiltered `org_list_items(state="all", limit=1)` call whose reply is read for `total` only: the one item the backend returns is never parsed or stored, so the minimum-fetch rule holds in effect. Whether the backend honors `limit` together with `total` this way is part of assumption 3's spike run.
 
 ### 6. Reading, the snapshot and freshness
 

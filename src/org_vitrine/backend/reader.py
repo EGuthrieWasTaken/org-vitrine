@@ -36,6 +36,19 @@ class BackendReader:
             args["tags"] = tags
         return models.parse_list_result(await self._client.call_tool("org_list_items", args))
 
+    async def count_items(self, *, file: str | None) -> int | None:
+        """How many items the file holds, for the whole-file exposure check.
+
+        Asks for a single item and reads only ``total``; the item itself is never parsed, so
+        no untagged title or tag enters the service. The one item is dropped with the reply.
+        """
+        args: dict[str, Any] = {"state": "all", "limit": 1}
+        if file is not None:
+            args["file"] = file
+        result = await self._client.call_tool("org_list_items", args)
+        total = result.get("total") if isinstance(result, dict) else None
+        return total if isinstance(total, int) else None
+
     async def get_item(self, item_id: str, *, file: str | None) -> models.ItemDetail:
         args: dict[str, Any] = {"id": item_id}
         if file is not None:

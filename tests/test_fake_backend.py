@@ -67,3 +67,11 @@ async def test_add_note_then_get_item_reads_it_back() -> None:
     await writer.add_note(draft.id, draft.rev, "[marker]\n> hello", file="inbox.org")
     detail = await reader.get_item(draft.id, file="inbox.org")
     assert [n.text for n in detail.notes] == ["[marker]\n> hello"]
+
+
+async def test_count_items_reads_only_the_total_of_the_whole_file() -> None:
+    fake, reader = make()
+    assert await reader.count_items(file="inbox.org") == 6
+    args = fake.tool_calls("org_list_items")[-1]
+    assert args["limit"] == 1
+    assert "tags" not in args
