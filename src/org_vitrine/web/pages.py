@@ -7,6 +7,7 @@ text (advisor-access spec, "Refusals reveal nothing").
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -32,7 +33,39 @@ def _utc(value: int | float | None) -> str:
     return datetime.fromtimestamp(value, UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
+_STATE_LABELS = {
+    "TODO": "To do",
+    "NEXT": "Next",
+    "WAIT": "Waiting",
+    "DONE": "Done",
+    "CANCELLED": "Cancelled",
+}
+_DATE_TIME = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?")
+
+
+def _state_label(state: str | None) -> str:
+    """A friendly label for a keyword the page knows; any other keyword is shown as it is."""
+    return "" if state is None else _STATE_LABELS.get(state, state)
+
+
+def _state_class(state: str | None) -> str:
+    return {"DONE": "done", "CANCELLED": "cancelled"}.get(state or "", "")
+
+
+def _when(value: str | None) -> str:
+    """The date, and the time when there is one, from a backend timestamp."""
+    if not value:
+        return ""
+    match = _DATE_TIME.match(value)
+    if match is None:
+        return value
+    return f"{match.group(1)} {match.group(2)}" if match.group(2) else match.group(1)
+
+
 _env.filters["utc"] = _utc
+_env.filters["state_label"] = _state_label
+_env.filters["state_class"] = _state_class
+_env.filters["when"] = _when
 
 
 def request_id(request: Request) -> str:

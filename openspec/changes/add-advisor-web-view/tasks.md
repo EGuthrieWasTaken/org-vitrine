@@ -62,7 +62,7 @@ The owner has answered every open question (`proposal.md`, "Decisions"), so no t
 
 ## 7. Web pages
 
-- [ ] 7.1 Implement the list and item pages from the snapshot with autoescaped templates, no required JavaScript, the security headers, and the freshness banner. Verify: tests render each scenario in the progress-view spec, and the response headers include the CSP and `X-Content-Type-Options`.
+- [x] 7.1 Implement the list and item pages from the snapshot with autoescaped templates, no required JavaScript, the security headers, and the freshness banner. Verify: tests render each scenario in the progress-view spec, and the response headers include the CSP and `X-Content-Type-Options`.
 - [ ] 7.2 Implement fixed error, refusal and not-found pages with request ids, and logging that records only ids and codes. Verify: tests trigger an internal error, a missing item, a refused role and a backend failure, and assert the responses and logs contain no canary and no exception text.
 - [ ] 7.3 Implement the owner's status page (progress-view spec): sync state, outbox, needs-attention queue with reattach and dismiss, visible counts and the exposure warning, the backend's reported write boundary, and the audit list. Verify: tests for the wedged and reattach scenarios, and that the page shows no raw backend output.
 - [ ] 7.4 Extend the leak crawl to every route as every role, including malformed addresses, oversized input, and each error path. Verify: the crawl passes in CI and fails when a canary is added to any rendered field in a scratch branch.

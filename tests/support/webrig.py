@@ -16,6 +16,7 @@ from org_vitrine.projection.visibility import VisibilityConfig
 from org_vitrine.settings import Settings, load_settings
 from org_vitrine.store.audit import AuditLog
 from org_vitrine.store.db import Database
+from org_vitrine.store.ledger import CommentLedger
 from org_vitrine.store.snapshot import SnapshotStore
 from org_vitrine.store.sync_status import SyncStatusStore
 from org_vitrine.web.context import AppContext
@@ -73,6 +74,9 @@ class WebRig:
         )
         self.provider = provider or FakeProvider()
         self.csrf = CsrfProtector(self.settings.secret_key)
+        self.snapshot = SnapshotStore(self.db)
+        self.sync_status = SyncStatusStore(self.db)
+        self.ledger = CommentLedger(self.db)
         self.ctx = AppContext(
             settings=self.settings,
             db=self.db,
@@ -80,8 +84,9 @@ class WebRig:
             people=self.people,
             audit=self.audit,
             csrf=self.csrf,
-            snapshot=SnapshotStore(self.db),
-            sync_status=SyncStatusStore(self.db),
+            snapshot=self.snapshot,
+            sync_status=self.sync_status,
+            ledger=self.ledger,
             keyer=Keyer(self.settings.secret_key),
             visibility=VisibilityConfig("advisor", "noadvisor", (), CLOSED, KNOWN),
             clock=self.clock,

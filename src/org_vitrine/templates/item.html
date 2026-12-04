@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import facts, progress, flat %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block main %}
+{% if parent %}<p class="crumb"><a href="/items/{{ parent.key }}">{{ parent.title }}</a> &rsaquo;</p>{% endif %}
+<h1>{{ item.title }}</h1>
+{% include "_freshness.html" %}
+<p class="facts">{% if item.archived %}<span class="state">Archived</span> {% endif %}{{ facts(item, overdue) }}</p>
+{{ progress(item_progress) }}
+{% if children %}
+<h2>Parts</h2>
+{{ flat(children, tree) }}
+{% endif %}
+{% if archived_children %}
+<h2>Completed and archived</h2>
+{{ flat(archived_children, tree) }}
+{% endif %}
+{% if show_comments %}
+<h2>Comments</h2>
+{% for c in comments %}
+<div class="comment">
+<p class="who">{{ c.author }}{% if c.timestamp %} <span class="muted">{{ c.timestamp }}</span>{% endif %}{% if c.pending %} <span class="state">Pending</span>{% endif %}</p>
+<div class="text">{{ c.lines | join("\n") }}</div>
+</div>
+{% else %}
+<p class="muted">There are no comments yet.</p>
+{% endfor %}
+{% if item.archived %}
+<p class="muted">This item is archived, so comments are closed.</p>
+{% endif %}
+{% endif %}
+<p><a href="/">Back to the list</a></p>
+{% endblock %}

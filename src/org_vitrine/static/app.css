@@ -65,3 +65,9 @@ button.secondary { background: transparent; color: var(--accent); }
 .comment { border-left: 3px solid var(--line); padding-left: 0.75rem; margin: 0.5rem 0; white-space: pre-wrap; }
 .comment .who { font-weight: 600; }
 .error { color: var(--bad); font-weight: 600; }
+.crumb { margin: 0.5rem 0 0; }
+.facts span { margin-right: 0.6rem; }
+.progress { white-space: nowrap; }
+h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+.comment .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+li.item > a { font-weight: 600; margin-right: 0.5rem; }

@@ -14,6 +14,7 @@ from org_vitrine.projection.visibility import VisibilityConfig
 from org_vitrine.settings import Settings
 from org_vitrine.store.audit import AuditLog
 from org_vitrine.store.db import Database
+from org_vitrine.store.ledger import CommentLedger
 from org_vitrine.store.snapshot import SnapshotStore
 from org_vitrine.store.sync_status import SyncStatusStore
 
@@ -28,6 +29,7 @@ class AppContext:
     csrf: CsrfProtector
     snapshot: SnapshotStore
     sync_status: SyncStatusStore
+    ledger: CommentLedger
     keyer: Keyer
     visibility: VisibilityConfig
     clock: Callable[[], float] = field(default=time.time)

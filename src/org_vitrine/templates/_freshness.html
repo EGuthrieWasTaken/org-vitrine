@@ -1,0 +1,9 @@
+{% if notice.fresh.as_of is not none %}
+<p class="asof muted">Data as of {{ notice.fresh.as_of | utc }}.</p>
+{% endif %}
+{% if notice.fresh.loading %}
+<p class="banner" role="status">The list is still loading. More items will appear when the first read of the data finishes.</p>
+{% endif %}
+{% if notice.fresh.may_be_out_of_date %}
+<p class="banner" role="status">This information may be out of date.{% if notice.reason %} {{ notice.reason }}{% endif %}</p>
+{% endif %}

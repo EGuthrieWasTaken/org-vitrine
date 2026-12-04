@@ -22,7 +22,9 @@ SECRET = "k" * 40
 
 
 class Rig:
-    def __init__(self, fake: FakeBackend, tmp_path: Path, *, reads: int = 250) -> None:
+    def __init__(
+        self, fake: FakeBackend, tmp_path: Path, *, reads: int = 250, db: Database | None = None
+    ) -> None:
         self.fake = fake
         self.sleeps: list[float] = []
         self.now = 1000.0
@@ -39,7 +41,7 @@ class Rig:
                 McpClient("http://org-backend.test:8080", token, transport=transport), self.budget
             )
 
-        self.db = Database(tmp_path / "v.db")
+        self.db = db or Database(tmp_path / "v.db")
         self.store = SnapshotStore(self.db)
         self.cycle = ReadCycle(
             reader=BackendReader(client(fake.ro_token)),

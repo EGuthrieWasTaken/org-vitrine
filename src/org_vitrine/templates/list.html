@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import entry, flat %}
+{% block title %}Task progress{% endblock %}
+{% block main %}
+<h1>Task progress</h1>
+{% include "_freshness.html" %}
+{% if tree is none %}
+{# Before the first read finishes there is nothing to list, and that is not the same as nothing shared. #}
+<p>The first read of the data is still loading. Check again in a minute.</p>
+{% elif empty %}
+<p>Nothing has been shared yet.</p>
+{% else %}
+{% if tree.overdue %}
+<h2>Overdue</h2>
+<p class="muted">Scheduled or due before {{ tree.today | when }}.</p>
+{{ flat(tree.overdue, tree) }}
+{% endif %}
+{% if tree.roots %}
+<h2>All items</h2>
+<ul class="tree root">
+{% for key in tree.roots %}
+{{ entry(key, tree) }}
+{% endfor %}
+</ul>
+{% endif %}
+{% if groups or tree.flat_archived %}
+<h2>Completed and archived</h2>
+<p class="muted">Read only. Archived work counts in its project's progress when it can be matched to the project.</p>
+{% for parent, kids in groups %}
+<h3>From <a href="/items/{{ parent }}">{{ tree.items[parent].title }}</a></h3>
+{{ flat(kids, tree) }}
+{% endfor %}
+{% if tree.flat_archived %}
+<h3>Other archived work</h3>
+{{ flat(tree.flat_archived, tree) }}
+{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}
