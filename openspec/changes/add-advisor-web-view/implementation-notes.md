@@ -25,3 +25,5 @@ listed here.
 | Group | State | Notes |
 |---|---|---|
 | 1 Skeleton and CI | Partly done | 1.1, 1.3, 1.4, 1.6 done. 1.2 needs a first pull request to prove green and red. 1.5 is documentation only; a reviewer must confirm the repository settings were applied. |
+| 2 Harness and spike | Blocked | Needs a Docker daemon, the SSH git server image and the private backend image. Nothing in this group was run. The design's assumptions 1 to 12 are unverified. `tests/support/fake_backend.py` is an in-process stand-in that encodes the *assumed* contract so later groups can be tested; it is not evidence about the real backend. |
+| 3 Backend client | Partly done | 3.1, 3.2, 3.3, 3.6 done. 3.4 (startup contract check) is implemented and tested against the fake, but its Verify line asks for contract tests against the real backend, so it stays open. 3.5 needs the real backend. |
