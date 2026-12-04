@@ -1,0 +1,75 @@
+schema: spec-driven
+
+context: |
+  org-vitrine is a small, self-hosted web service that lets one person's advisor follow
+  progress on tasks and projects and comment on them. The tasks live in an Emacs org file
+  that stays the single source of truth. The service never edits that file itself: it
+  reads and writes only through the `org_*` and `git_*` MCP tools of a second
+  claude-files-org instance (the owner's org extension for the claude-files file server;
+  both are sibling projects, referred to here by name only). The only write is an advisor
+  comment, stored with `org_add_note`.
+
+  Stack: Python 3.12, FastAPI, server-rendered Jinja2 templates (autoescape on), SQLite,
+  one Docker container, deployed on unRAID behind a Cloudflare Tunnel. Free to run: no
+  paid service, no managed database. Login is Cloudflare Access, verified from its signed
+  token. Roles (owner, commenter, viewer) live in the service's own database.
+
+  Hard constraints (an agent cannot infer these from code):
+  - This repository is PUBLIC. Nothing private may appear in any file, fixture, commit
+    message, branch name, issue or pull request: no secrets or keys, no real names, no email
+    addresses, no hostnames or IP addresses, no real org content (titles, tags, notes,
+    dates). Use the reserved examples `example.com`, `example.org`, `.test` and the
+    placeholders `owner@example.com`, `advisor@example.org`. Fixtures are synthetic.
+  - Do not ask for, read or copy the owner's private org files or private repositories.
+  - The web service must never hold a credential that can read or write outside the org
+    folder. Its only backend is a dedicated claude-files-org instance with its own clone,
+    its own deploy key and its own two bearer tokens (see design.md, "Credential
+    boundary"). It holds no GitHub token, no Cloudflare API token and no SSH key of its own.
+  - Non-owners see only subtrees tagged `:advisor:`. Nothing else may leak: not the titles of
+    untagged parent headings (the `path` field), not archive properties
+    (`ARCHIVE_OLPATH`, `ARCHIVE_FILE`), not `line`, `cookie`, `child_count`, `properties`,
+    `settings`, error JSON or file names. The page is built from an allow-list of fields, never
+    by deleting fields from a backend response.
+  - Comment text is untrusted input that lands in a file AI agents read. It is length
+    limited, stored behind a fixed marker, prefixed on every line, and never treated as an
+    instruction by any code in this repository.
+  - Item ids are a hash of the outline path (`o_` plus 10 hex characters). They change when
+    an item is renamed or refiled. Never add `:ID:` properties to the owner's file and never
+    treat an id as a durable identity.
+  - Nobody edits tasks from the web. The only call that changes the org file is
+    `org_add_note`; the service never calls any other `org_*` write tool.
+
+  Tests must run against a real claude-files-org container in CI. Its git tools refuse
+  local-path remotes, so CI uses an sshd service container as the remote.
+
+rules:
+  proposal:
+    - State what is out of scope, and which later changes (docs/roadmap.md) this one must not block.
+    - Put open questions in the proposal, each with a recommendation. Never guess an answer.
+  specs:
+    - Every requirement uses SHALL or MUST and has at least one scenario (`#### Scenario:`, WHEN/THEN).
+    - Describe observable behavior, never implementation. Names of tools, error codes and settings belong in design.md unless the spec is about that contract.
+    - Use only synthetic names in scenarios (Pat Example, Alex Sample, owner@example.com).
+    - A leak requirement states the field or string that must NOT appear, so a test can assert it.
+  design:
+    - For every significant choice, list the alternatives, the reasoning and the cost of the choice made.
+    - Mark anything not yet verified against the real claude-files-org as an assumption and give the spike task that verifies it.
+    - Never copy real tags, names, titles or defaults from the sibling projects' documentation.
+  tasks:
+    - Group tasks so each group lands its own tests and docs. No task is done until its verification passes.
+    - Put a `Verify:` line inside every task, stating the command or observation that proves it.
+    - The first implementation group creates the repository skeleton and CI, and CI stays green from then on.
+
+operations:
+  apply:
+    guidance:
+      - Work on a branch and open a pull request. Never push to main, never merge, never force-push.
+      - Commit one task group at a time, with its tests passing, and keep each commit message free of private content.
+      - Synthetic fixtures only. Before each commit, scan the diff for real names, email addresses, hostnames, tokens and keys.
+      - Never skip, loosen or delete a test to make CI green. A failing leak test is a stop-ship defect.
+      - Do not add dependencies without recording why in design.md; prefer the standard library.
+      - Do not call any org write tool other than `org_add_note`, and do not add code that edits a task file directly.
+      - If the real claude-files-org behaves differently from what design.md assumes, update design.md in the same commit and say so in the pull request.
+  archive:
+    guidance:
+      - Summarize which requirements changed and which assumptions were confirmed or refuted before finishing.
