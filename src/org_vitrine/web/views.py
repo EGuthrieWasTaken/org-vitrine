@@ -151,6 +151,8 @@ def _item_page(
     tree = _tree(snapshot)
     item = tree.items.get(key)
     if item is None:
+        if ctx.snapshot.was_published(key):  # renamed or refiled: its address changed
+            return pages.render(request, *pages.MOVED, fixed=True)
         return _not_found(request)
     show_comments, thread = _thread(ctx, user, item)
     parent = item.parent_key if item.parent_key in tree.items else None

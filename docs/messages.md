@@ -6,7 +6,7 @@ If you change a message, keep it short, say what a person can do next, and avoid
 
 ## Pages for a request that cannot be served
 
-Each page has a heading and a sentence, and ends with the request id. They are the same for everyone, so a refusal never reveals whether a page exists. Nothing from the request, the data or an error is added to them.
+Each page has a heading and a sentence, and ends with the request id. They are the same for everyone, so a refusal never reveals whether a page exists. (The one exception is the "moved" page, which an address that once showed an item gets after the item is renamed or refiled; it is the same for everyone and names nothing about the item.) Nothing from the request, the data or an error is added to them.
 
 - Sign in needed
 - The service could not tell who you are. Open the page again through its sign-in link.
@@ -14,6 +14,8 @@ Each page has a heading and a sentence, and ends with the request id. They are t
 - This page is not available to your account. If you think this is a mistake, ask the person who shared the page with you.
 - Page not found
 - There is nothing at this address. Go to the main page and look from there.
+- This item has moved
+- This item is no longer at this address. It may have moved or been removed. Go to the main page and look from there.
 - Request not understood
 - The request could not be understood. Go back and try again.
 - Request not verified

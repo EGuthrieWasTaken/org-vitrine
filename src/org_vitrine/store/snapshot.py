@@ -102,6 +102,12 @@ class SnapshotStore:
             olpath_key=r["olpath_key"],
         )
 
+    def was_published(self, key: str) -> bool:
+        """True when this public key once belonged to an item that was shown to someone."""
+        return (
+            self._db.one("SELECT 1 AS found FROM published_keys WHERE key = ?", (key,)) is not None
+        )
+
     def cache(self) -> dict[tuple[str, str], CacheEntry]:
         out: dict[tuple[str, str], CacheEntry] = {}
         for r in self._db.query("SELECT file, backend_id, rev, visible, data FROM rev_cache"):
@@ -140,6 +146,11 @@ class SnapshotStore:
                         codec.item_to_json(p.item),
                     ),
                 )
+            self._db.execute(
+                "INSERT OR IGNORE INTO published_keys (key, first_seen) "
+                "SELECT key, ? FROM snapshot_items",
+                (meta.synced_at,),
+            )
             self._db.execute("DELETE FROM rev_cache")
             for (file, backend_id), entry in cache.items():
                 self._db.execute(

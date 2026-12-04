@@ -127,6 +127,19 @@ async def test_an_unauthenticated_post_is_refused_not_redirected(rig: WebRig) ->
     assert r.status_code == 401
 
 
+async def test_a_cloudflare_access_assertion_is_ignored_under_this_provider(rig: WebRig) -> None:
+    """advisor-access spec, "Accounts provider": Access assertions are ignored."""
+    headers = {
+        "Cf-Access-Jwt-Assertion": "a.b.c",
+        "Cf-Access-Authenticated-User-Email": OWNER,
+    }
+    async with anonymous(rig) as c:
+        page = await c.get("/", headers=headers)
+        write = await post(c, "/settings/people/add", {"email": "x@example.org"}, **headers)
+    assert page.status_code == 303 and page.headers["location"] == "/login"
+    assert write.status_code == 401
+
+
 # ---- accepting an invitation -------------------------------------------------------------
 
 

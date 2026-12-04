@@ -93,6 +93,10 @@ An item that disappears between the list and its read (a host-side pull moved th
 A code the service does not know is recorded as `unknown`, and an unexpected exception as
 `internal`; neither carries backend text.
 
+## Renamed and refiled items
+
+A page address is made from the item's backend id, so an item that is renamed or refiled gets a new address, and its comments (which live in its logbook) go with it. The address it had is not forgotten: the service keeps every public key it has ever shown, as a key and the time it was first seen and nothing else (no title, path or id), in `published_keys`. A request for one of those keys that no longer matches an item gets the fixed "This item has moved" page instead of the plain not-found page, so a person who followed an old link is told to look again from the list. The page is the same for every role and says nothing about the item. A key that never belonged to an item, and a backend id, still get the plain not-found page, and so does every non-owner while the backend does not match the settings. Tests: `tests/test_moved_page.py`.
+
 ## Freshness
 
 Every page shows when its data was read. It says the data may be out of date when the last

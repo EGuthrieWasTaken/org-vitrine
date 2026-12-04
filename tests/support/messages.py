@@ -22,6 +22,7 @@ FIXED_PAGES = [
     "unauthenticated",
     "refused",
     "not_found",
+    "moved",
     "bad_request",
     "forgery",
     "too_large",
