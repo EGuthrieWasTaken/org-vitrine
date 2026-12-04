@@ -19,6 +19,9 @@ This repository is **public**. Nothing private belongs in it (see [contributing]
 - [Architecture](docs/architecture.md): a map of the modules.
 - [Contributing](docs/contributing.md): branches, commits, fixtures, and how to run each check.
 - [Configuration](docs/configuration.md): every environment variable, with its default.
+- [Access](docs/access.md): choosing and setting up the login provider.
+- [Deployment](docs/deployment.md): the containers, networks and the backend's settings.
+- [Operations](docs/operations.md): install, rotate, upgrade, recover and back up.
 - [Roadmap](docs/roadmap.md): two later changes and the seams this change leaves for them.
 - [Implementation status](openspec/changes/add-advisor-web-view/implementation-notes.md): what is built, what is blocked, and why.
 
