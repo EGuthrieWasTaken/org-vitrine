@@ -6,33 +6,18 @@ from pathlib import Path
 
 import pytest
 
-from org_vitrine.auth.permissions import Role
 from org_vitrine.projection.model import ProjectedItem, PublicComment
 from org_vitrine.store.snapshot import CacheEntry, SnapshotMeta
 from org_vitrine.sync.state import SyncState
-from tests.support.fixtures import ARCHIVE_FILE, TASK_FILE, make_backend
+from tests.support.fixtures import ARCHIVE_FILE, TASK_FILE
 from tests.support.leakscan import find_leaks
-from tests.support.sync_rig import Rig
+from tests.support.populated import COMMENTER, VIEWER, populated
 from tests.support.webrig import OWNER, WebRig
-
-VIEWER = "vera@example.org"
-COMMENTER = "cam@example.org"
-
-
-async def populated(tmp_path: Path, **settings: str) -> WebRig:
-    web = WebRig(tmp_path, **settings)
-    web.people.add(actor=OWNER, email=VIEWER, display_name="Vera Viewer", role=Role.VIEWER)
-    web.people.add(actor=OWNER, email=COMMENTER, display_name="Cam Commenter", role=Role.COMMENTER)
-    sync = Rig(make_backend(), tmp_path, db=web.db)
-    sync.now = web.clock.now - 120  # synced two minutes ago
-    await sync.cycle.run()
-    web.sync_status.record_success(now=sync.now, complete=True, next_attempt_at=sync.now + 60)
-    return web
 
 
 @pytest.fixture
 async def rig(tmp_path: Path) -> WebRig:
-    return await populated(tmp_path)
+    return (await populated(tmp_path))[0]
 
 
 async def get(rig: WebRig, path: str, who: str | None = OWNER) -> str:
@@ -345,7 +330,7 @@ def test_the_cache_entry_type_is_importable() -> None:
 async def test_viewers_see_the_item_but_no_comments_when_the_setting_says_so(
     tmp_path: Path,
 ) -> None:
-    web = await populated(tmp_path, VIEWER_SEES_COMMENTS="false")
+    web, _ = await populated(tmp_path, VIEWER_SEES_COMMENTS="false")
     page = f"/items/{key_of(web, 'Write the related work section')}"
     html = await get(web, page, VIEWER)
     assert "Write the related work section" in html
@@ -357,7 +342,7 @@ async def test_viewers_see_the_item_but_no_comments_when_the_setting_says_so(
 async def test_in_own_scope_a_commenter_sees_only_comments_the_ledger_gives_them(
     tmp_path: Path,
 ) -> None:
-    web = await populated(tmp_path, COMMENT_THREAD_SCOPE="own")
+    web, _ = await populated(tmp_path, COMMENT_THREAD_SCOPE="own")
     page = f"/items/{key_of(web, 'Write the related work section')}"
     assert "Please share the draft" not in await get(web, page, COMMENTER)
     web.ledger.record("c-0a1b2c3d", COMMENTER, "k", now=1)

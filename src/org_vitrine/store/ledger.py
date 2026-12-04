@@ -41,3 +41,11 @@ class CommentLedger:
             )
             found.update({r["comment_id"]: r["author_email"] for r in rows})
         return found
+
+    def count_by_author(self, author_email: str, *, since: float) -> int:
+        """How many comments this person has had accepted since ``since`` (a timestamp)."""
+        row = self._db.one(
+            "SELECT COUNT(*) AS n FROM comment_ledger WHERE author_email = ? AND created_at >= ?",
+            (author_email, int(since)),
+        )
+        return int(row["n"]) if row else 0

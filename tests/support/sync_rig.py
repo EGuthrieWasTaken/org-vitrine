@@ -43,9 +43,11 @@ class Rig:
 
         self.db = db or Database(tmp_path / "v.db")
         self.store = SnapshotStore(self.db)
+        self.reader = BackendReader(client(fake.ro_token))
+        self.writer = BackendWriter(client(fake.rw_token))
         self.cycle = ReadCycle(
-            reader=BackendReader(client(fake.ro_token)),
-            writer=BackendWriter(client(fake.rw_token)),
+            reader=self.reader,
+            writer=self.writer,
             store=self.store,
             keyer=Keyer(SECRET),
             cfg=CFG,

@@ -6,19 +6,23 @@ Every value a template shows comes from ``PublicItem`` or from fixed text, and J
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Form
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
 
 from org_vitrine.auth.permissions import Action, Role, User, can
 from org_vitrine.comments.audience import visible_comments
+from org_vitrine.comments.service import SubmitRefused
+from org_vitrine.projection.model import PublicComment, PublicItem
 from org_vitrine.projection.tree import Tree, build_tree
+from org_vitrine.store.outbox import Status
 from org_vitrine.store.snapshot import Snapshot
-from org_vitrine.web import pages
+from org_vitrine.web import messages, pages
 from org_vitrine.web.context import AppContext
-from org_vitrine.web.deps import context_of, require
+from org_vitrine.web.deps import context_of, require, require_post
 from org_vitrine.web.freshness_view import notice_for
 
 router = APIRouter()
@@ -62,25 +66,61 @@ async def index(request: Request, user: Annotated[User, Depends(require(Action.V
     )
 
 
-def _comments(ctx: AppContext, user: User, key: str, tree: Tree) -> tuple[bool, tuple[object, ...]]:
-    """(whether to show a comment section at all, the comments this person may see)."""
+@dataclass(frozen=True)
+class ThreadEntry:
+    comment: PublicComment
+    #: Fixed words for a comment not yet in the file; None for one that is.
+    label: str | None
+
+
+# Larger than any comment the limits allow, so the limits (and their friendly messages) decide.
+RAW_TEXT_LIMIT = 20_000
+
+
+def _thread(ctx: AppContext, user: User, item: PublicItem) -> tuple[bool, tuple[ThreadEntry, ...]]:
+    """(whether the page has a comment section at all, the entries this person may see)."""
     if user.role is Role.VIEWER and not ctx.settings.viewer_sees_comments:
         return False, ()
-    item = tree.items[key]
-    authors = ctx.ledger.authors(c.comment_id for c in item.comments)
+    in_file = {c.comment_id for c in item.comments}
+    labels: dict[str, str] = {}
+    pending: list[PublicComment] = []
+    for job in ctx.outbox.pending_for_item(item.key):
+        text = job.payload.get("text")
+        if job.comment_id in in_file or not isinstance(text, str):
+            continue  # the file already shows it, or its text has been dropped
+        labels[job.comment_id] = (
+            "Waiting for the owner" if job.status is Status.NEEDS_ATTENTION else "Pending"
+        )
+        pending.append(
+            PublicComment(
+                job.comment_id,
+                str(job.payload.get("author", "")),
+                str(job.payload.get("role", "")),
+                None,
+                tuple(text.split("\n")),
+                pending=True,
+            )
+        )
+    every = (*item.comments, *pending)
     shown = visible_comments(
         user,
-        item.comments,
+        every,
         viewer_sees_comments=ctx.settings.viewer_sees_comments,
         scope=ctx.settings.comment_thread_scope,
-        authors=authors,
+        authors=ctx.ledger.authors(c.comment_id for c in every),
     )
-    return True, shown
+    return True, tuple(ThreadEntry(c, labels.get(c.comment_id)) for c in shown)
 
 
-@router.get("/items/{key}")
-async def item_page(
-    request: Request, key: str, user: Annotated[User, Depends(require(Action.VIEW))]
+def _item_page(
+    request: Request,
+    user: User,
+    key: str,
+    *,
+    status: int = 200,
+    notice: str | None = None,
+    error: str | None = None,
+    draft: str = "",
 ) -> Response:
     ctx = context_of(request)
     snapshot = ctx.snapshot.load()
@@ -90,13 +130,14 @@ async def item_page(
     item = tree.items.get(key)
     if item is None:
         return _not_found(request)
-    show_comments, comments = _comments(ctx, user, key, tree)
+    show_comments, thread = _thread(ctx, user, item)
     parent = item.parent_key if item.parent_key in tree.items else None
     if parent is None:
         parent = next((k for k, kids in tree.archived_children.items() if key in kids), None)
     return pages.render(
         request,
         "item.html",
+        status,
         notice=notice_for(ctx, user),
         tree=tree,
         item=item,
@@ -106,6 +147,50 @@ async def item_page(
         item_progress=tree.progress.get(key),
         overdue=key in tree.overdue,
         show_comments=show_comments,
-        comments=comments,
+        thread=thread,
         can_comment=can(user, Action.COMMENT, item),
+        max_chars=ctx.settings.comment_max_chars,
+        message=notice_text(notice),
+        error=error,
+        draft=draft,
     )
+
+
+def notice_text(code: str | None) -> str | None:
+    return messages.COMMENT_SENT if code == "sent" else None
+
+
+@router.get("/items/{key}")
+async def item_page(
+    request: Request,
+    key: str,
+    user: Annotated[User, Depends(require(Action.VIEW))],
+    msg: str | None = None,
+) -> Response:
+    return _item_page(request, user, key, notice=msg)
+
+
+@router.post("/items/{key}/comments")
+async def post_comment(
+    request: Request,
+    key: str,
+    user: Annotated[User, Depends(require_post(Action.COMMENT))],
+    text: Annotated[str, Form(max_length=RAW_TEXT_LIMIT)],
+) -> Response:
+    ctx = context_of(request)
+    try:
+        ctx.comments.submit(user, key, text)
+    except SubmitRefused as refused:
+        if refused.code == "not_found":
+            return _not_found(request)
+        if refused.code == "not_allowed":
+            return pages.render(request, *pages.REFUSAL, fixed=True)
+        return _item_page(
+            request,
+            user,
+            key,
+            status=400,
+            error=messages.comment_refusal(refused.code, ctx.settings),
+            draft=text,
+        )
+    return RedirectResponse(f"/items/{key}?msg=sent#comments", status_code=303)

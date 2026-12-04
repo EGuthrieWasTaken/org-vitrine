@@ -84,6 +84,24 @@ class SnapshotStore:
         )
         return Snapshot(meta, items)
 
+    def find(self, key: str) -> tuple[str, ProjectedItem] | None:
+        """One stored item by its public key, with the file it lives in."""
+        r = self._db.one(
+            "SELECT file, backend_id, rev, created, match_key, olpath_key, data "
+            "FROM snapshot_items WHERE key = ?",
+            (key,),
+        )
+        if r is None:
+            return None
+        return r["file"], ProjectedItem(
+            item=codec.item_from_json(r["data"]),
+            backend_id=r["backend_id"],
+            rev=r["rev"],
+            created=r["created"],
+            match_key=r["match_key"],
+            olpath_key=r["olpath_key"],
+        )
+
     def cache(self) -> dict[tuple[str, str], CacheEntry]:
         out: dict[tuple[str, str], CacheEntry] = {}
         for r in self._db.query("SELECT file, backend_id, rev, visible, data FROM rev_cache"):

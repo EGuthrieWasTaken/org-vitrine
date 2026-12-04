@@ -31,7 +31,7 @@ listed here.
 | 5 Sync | Partly done | 5.1 and 5.4 done. 5.2 (read cycle) and 5.3 (states, backoff, "sync now") are implemented and tested against the in-process fake, but their Verify lines ask for integration tests against the real backend (a real conflict, a real outside-scope change, a revoked token, the 300-item cold start), so they stay open until group 2 can run. 5.5: `docs/sync.md` and its table-matches-enum test are done; the one missing piece is the cold-start cost *measured in 2.5*, which the document says is not yet measured, so the task stays open. |
 | 6 Access | Partly done | 6.2 to 6.5 done (identity provider interface, Cloudflare Access verification, roles and the single `can()` check, CSRF and same-origin). 6.1 stays open until the app-managed accounts provider is registered next to Access in a provider factory. 6.6 to 6.10 (invitations, passwords, TOTP, sessions, `owner-reset`, `docs/access.md`) are not built yet. |
 | 7 Pages | In progress | 7.1 done (`web/views.py`, `list.html`, `item.html`, freshness notice). 7.2 has its foundation (fixed pages, request ids, hardening headers) but not the log and backend-failure tests. 7.3 to 7.5 not started. |
-| 8 Comments | In progress | 8.1 done (`comments/format.py`, tests for every format and limit scenario). |
+| 8 Comments | Partly done | 8.1, 8.2, 8.6 done. 8.2: `store/outbox.py` (typed queue, status machine), `comments/service.py` (acceptance, limits, ledger), tests kill the writer before each of its five steps and show one note, once. 8.3 to 8.5 are built (`sync/comment_writer.py`, `sync/step.py`: clean-worktree precondition, pull with rebase fallback, target resolution, id check, bounded stale and push retries, reconcile, hold and reattach) and tested against the in-process fake, but their Verify lines ask for integration tests against the real backend, the laptop helper and the SSH remote, so they stay open. 8.7 and 8.8 not started. |
 
 ## Decisions made without the owner (please confirm)
 
@@ -52,3 +52,23 @@ listed here.
   far with a "still loading" notice, never an empty list presented as "nothing shared".
 - **State labels.** TODO, NEXT, WAIT, DONE and CANCELLED get plain labels (To do, Next, Waiting,
   Done, Cancelled). Any other keyword is shown exactly as it is, escaped.
+- **A note this service wrote before a restart is committed first.** If the worktree is dirty at
+  the start of a write pass and the only changes are files in which a queued comment's id is
+  already present, the writer commits those files (explicit path, message with the id only) before
+  it pulls, because a pull over a dirty tree is refused. Any other change, or a change to a file
+  that holds no such id, stops the worker in `unexpected_changes` and nothing is committed.
+  This relies on the assumed `git_status` shape (a `changes` list with `path` and optional
+  `in_scope`); assumption 9 in design.md covers it and the spike must confirm it.
+- **Retry counts.** A stale item is re-read and retried three times after the first try; a push
+  refused as non-fast-forward or stale-remote is pulled and pushed three times after the first
+  try. Past those the comment goes back to `queued` with the code `stale` or `push_retry` and is
+  tried again at the next step, so a busy file never blocks the other comments.
+- **Pending comments in the thread.** A comment not yet in the file is shown from the outbox
+  (text kept there until confirmed), labeled "Pending", or "Waiting for the owner" when held.
+  The audience rules apply to it exactly as to a comment in the file. Items near the per-item
+  limit may count a pushed comment twice until it is confirmed.
+- **Limits apply to every role,** including the owner.
+- **The forgery-check meta-test now sees included routers.** FastAPI 0.165 wraps `include_router`
+  routes in a type without `path`, so the earlier meta-test skipped them silently;
+  `tests/support/routes.py` flattens them and a mutation check shows the test fails when
+  `require_post` stops checking the forgery token.

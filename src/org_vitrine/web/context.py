@@ -9,12 +9,14 @@ from dataclasses import dataclass, field
 from org_vitrine.auth.csrf import CsrfProtector
 from org_vitrine.auth.identity import IdentityProvider
 from org_vitrine.auth.people import PeopleStore
+from org_vitrine.comments.service import CommentService
 from org_vitrine.projection.keys import Keyer
 from org_vitrine.projection.visibility import VisibilityConfig
 from org_vitrine.settings import Settings
 from org_vitrine.store.audit import AuditLog
 from org_vitrine.store.db import Database
 from org_vitrine.store.ledger import CommentLedger
+from org_vitrine.store.outbox import Outbox
 from org_vitrine.store.snapshot import SnapshotStore
 from org_vitrine.store.sync_status import SyncStatusStore
 
@@ -30,6 +32,8 @@ class AppContext:
     snapshot: SnapshotStore
     sync_status: SyncStatusStore
     ledger: CommentLedger
+    outbox: Outbox
+    comments: CommentService
     keyer: Keyer
     visibility: VisibilityConfig
     clock: Callable[[], float] = field(default=time.time)

@@ -48,8 +48,12 @@ class Classification:
     retry_after: float | None = None
 
 
-def _code(exc: e.BackendError) -> str:
+def code_of(exc: e.BackendError) -> str:
+    """The short fixed code of a backend error, or ``unknown`` when it is not one."""
     return exc.code if _CODE_RE.match(exc.code) else "unknown"
+
+
+_code = code_of
 
 
 def classify(exc: BaseException) -> Classification:

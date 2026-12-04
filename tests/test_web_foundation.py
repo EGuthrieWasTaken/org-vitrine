@@ -8,11 +8,11 @@ from typing import Annotated
 import httpx
 import pytest
 from fastapi import Depends
-from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
 from org_vitrine.auth.permissions import Action, Role, User
 from org_vitrine.web.deps import require, require_post, verify_csrf
+from tests.support.routes import api_routes
 from tests.support.webrig import IDENTITY_HEADER, OWNER, FakeProvider, WebRig
 
 CANARY = "CANARY-UNTAGGED-TITLE-1"
@@ -326,9 +326,9 @@ def test_every_route_that_changes_state_checks_for_forgery(rig: WebRig) -> None:
         return found
 
     unprotected = []
-    for route in rig.app.routes:
-        if not isinstance(route, APIRoute):
-            continue
+    routes = api_routes(rig.app)
+    assert len(routes) > 5  # the included routers were found, not silently skipped
+    for route in routes:
         if route.methods - {"GET", "HEAD", "OPTIONS"} and verify_csrf not in calls(route.dependant):
             unprotected.append(f"{sorted(route.methods)} {route.path}")
     assert unprotected == []

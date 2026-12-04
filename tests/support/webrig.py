@@ -11,12 +11,14 @@ from starlette.requests import Request
 from org_vitrine.app import create_app
 from org_vitrine.auth.csrf import CsrfProtector
 from org_vitrine.auth.people import PeopleStore
+from org_vitrine.comments.service import CommentService
 from org_vitrine.projection.keys import Keyer
 from org_vitrine.projection.visibility import VisibilityConfig
 from org_vitrine.settings import Settings, load_settings
 from org_vitrine.store.audit import AuditLog
 from org_vitrine.store.db import Database
 from org_vitrine.store.ledger import CommentLedger
+from org_vitrine.store.outbox import Outbox
 from org_vitrine.store.snapshot import SnapshotStore
 from org_vitrine.store.sync_status import SyncStatusStore
 from org_vitrine.web.context import AppContext
@@ -77,6 +79,15 @@ class WebRig:
         self.snapshot = SnapshotStore(self.db)
         self.sync_status = SyncStatusStore(self.db)
         self.ledger = CommentLedger(self.db)
+        self.outbox = Outbox(self.db)
+        self.comments = CommentService(
+            settings=self.settings,
+            db=self.db,
+            snapshot=self.snapshot,
+            outbox=self.outbox,
+            ledger=self.ledger,
+            clock=self.clock,
+        )
         self.ctx = AppContext(
             settings=self.settings,
             db=self.db,
@@ -87,6 +98,8 @@ class WebRig:
             snapshot=self.snapshot,
             sync_status=self.sync_status,
             ledger=self.ledger,
+            outbox=self.outbox,
+            comments=self.comments,
             keyer=Keyer(self.settings.secret_key),
             visibility=VisibilityConfig("advisor", "noadvisor", (), CLOSED, KNOWN),
             clock=self.clock,
