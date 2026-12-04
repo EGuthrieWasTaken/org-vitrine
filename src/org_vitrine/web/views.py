@@ -180,6 +180,8 @@ async def post_comment(
     ctx = context_of(request)
     try:
         ctx.comments.submit(user, key, text)
+        ctx.sync_status.nudge(now=ctx.clock(), delay=ctx.nudge_seconds)
+        ctx.wake_sync()
     except SubmitRefused as refused:
         if refused.code == "not_found":
             return _not_found(request)

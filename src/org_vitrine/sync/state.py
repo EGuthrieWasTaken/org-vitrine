@@ -66,7 +66,7 @@ def classify(exc: BaseException) -> Classification:
         return Classification(SyncState.UNEXPECTED_CHANGES, _code(exc))
     if isinstance(exc, e.AuthFailedError):
         return Classification(SyncState.AUTH_FAILED, _code(exc))
-    if isinstance(exc, e.HostRejectedError | e.NotFoundError):
+    if isinstance(exc, e.HostRejectedError | e.NotFoundError | e.ContractMismatchError):
         return Classification(SyncState.MISCONFIGURED, _code(exc))
     if isinstance(exc, e.RateLimitedError):
         return Classification(SyncState.DEGRADED, "rate_limited", exc.retry_after)

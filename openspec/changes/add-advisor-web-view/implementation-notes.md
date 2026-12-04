@@ -33,6 +33,15 @@ listed here.
 | 7 Pages | In progress | 7.1 done (`web/views.py`, `list.html`, `item.html`, freshness notice). 7.2 has its foundation (fixed pages, request ids, hardening headers) but not the log and backend-failure tests. 7.3 to 7.5 not started. |
 | 8 Comments | Partly done | 8.1, 8.2, 8.6 done. 8.2: `store/outbox.py` (typed queue, status machine), `comments/service.py` (acceptance, limits, ledger), tests kill the writer before each of its five steps and show one note, once. 8.3 to 8.5 are built (`sync/comment_writer.py`, `sync/step.py`: clean-worktree precondition, pull with rebase fallback, target resolution, id check, bounded stale and push retries, reconcile, hold and reattach) and tested against the in-process fake, but their Verify lines ask for integration tests against the real backend, the laptop helper and the SSH remote, so they stay open. 8.7 and 8.8 not started. |
 
+## Runtime wiring
+
+`runtime.py` builds the service (`build_runtime`), `sync/assemble.py` creates both backend clients
+and the sync step (so only `sync/` reads the write token), `sync/gate.py` runs the startup
+contract check before the first step and stops the worker in `misconfigured` on a mismatch, and
+`cli.py` has `serve` and `check-config`. `owner-reset` is not built yet (task 6.9). A comment accepted
+by the page nudges the worker so it is written within about a second instead of at the next
+interval; the nudge never shortens a failure back-off.
+
 ## Decisions made without the owner (please confirm)
 
 - **Progress counts keyword-bearing descendants only.** A plain heading with no TODO keyword is

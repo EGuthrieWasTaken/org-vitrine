@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,13 +16,17 @@ from org_vitrine.web.hardening import HardeningMiddleware
 STATIC = Path(__file__).resolve().parent / "static"
 
 
-def create_app(ctx: AppContext | None = None) -> FastAPI:
+def create_app(
+    ctx: AppContext | None = None,
+    *,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
+) -> FastAPI:
     """Build the application.
 
     Without a context only the health endpoint exists (used by the container health check and
     some tests). With one, the pages, the fixed error pages and the static files are added.
     """
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     https = bool(ctx and (ctx.settings.public_base_url or "").startswith("https://"))
     app.add_middleware(HardeningMiddleware, hsts=https)
 

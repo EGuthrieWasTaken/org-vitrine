@@ -58,7 +58,7 @@ data may be out of date.
 | `behind_outside_scope` | The remote changed files outside the backend's folder (strict layout). | Last snapshot, marked out of date. | Retries slowly. | Run the host-side pull. |
 | `unexpected_changes` | Uncommitted or out-of-scope changes the service did not make. | Last snapshot, marked out of date. | Retries slowly; never commits what it did not write. | Inspect the clone on the host. |
 | `auth_failed` | The bearer token or the deploy key was refused. | Last snapshot, marked out of date. | Retries slowly. | Rotate the token or key, then "sync now". |
-| `misconfigured` | The backend refused the Host header, or the task file is not there. | Last snapshot, marked out of date. | Stops retrying on its own. | Fix the settings and restart, or "sync now". |
+| `misconfigured` | The backend refused the Host header, the task file is not there, or the backend does not match the settings. | Last snapshot, marked out of date. | Stops retrying on its own. | Fix the settings and restart, or "sync now". |
 
 The state is stored (table `sync_state`) so it survives a restart.
 
@@ -78,6 +78,7 @@ connection errors are `degraded`.
 | `dirty_worktree` | `unexpected_changes` | Uncommitted changes would be overwritten. |
 | `auth_failed` | `auth_failed` | The token or key was refused. |
 | `not_found` | `misconfigured` | The task file does not exist. |
+| `contract_mismatch` | `misconfigured` | The backend's tags, keywords or timezone differ from the settings. |
 | `git_busy` | `degraded` | Another git process holds the lock. |
 | `locked` | `degraded` | Another git process holds the lock. |
 | `uploads_in_flight` | `degraded` | An upload is in progress on the backend. |

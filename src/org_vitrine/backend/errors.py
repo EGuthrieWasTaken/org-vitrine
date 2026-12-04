@@ -57,6 +57,14 @@ class ProtocolError(TransportError):
     """The reply was not a well-formed JSON-RPC tool result."""
 
 
+class ContractMismatchError(BackendError):
+    """The backend does not look like the settings say it should (startup contract check).
+
+    A configuration problem: reading from a backend whose tags, keywords or timezone differ from
+    what the service assumes could show the wrong items.
+    """
+
+
 # --- Tool errors (the call worked, the tool refused) ------------------------------------------
 
 
@@ -142,6 +150,7 @@ _BY_CODE: dict[str, type[BackendError]] = {
     "nothing_to_commit": NothingToCommitError,
     "too_many_changes": TooManyChangesError,
     "auth_failed": AuthFailedError,
+    "contract_mismatch": ContractMismatchError,
     "network": TransientError,
     "timeout": TransientError,
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from org_vitrine.store.db import Database
-from org_vitrine.sync.state import SYNC_NOW_MIN_GAP_SECONDS, SyncState
+from org_vitrine.sync.state import FAILURE_STATES, SYNC_NOW_MIN_GAP_SECONDS, SyncState
 
 
 @dataclass(frozen=True)
@@ -122,6 +122,32 @@ class SyncStatusStore:
                 )
             )
             return True
+
+    def nudge(self, *, now: float, delay: float) -> None:
+        """Bring the next cycle forward to ``now + delay``, for example after a comment arrives.
+
+        A worker that is backing off from a failure keeps its delay: the nudge must not turn a
+        conflict or an outage into a retry storm. It never moves a cycle later.
+        """
+        with self._db.transaction():
+            old = self._row()
+            if old is None or old.state in FAILURE_STATES:
+                return
+            soon = int(now + delay)
+            if old.next_attempt_at is not None and old.next_attempt_at <= soon:
+                return
+            self._save(
+                SyncStatus(
+                    state=old.state,
+                    since=old.since,
+                    last_attempt_at=old.last_attempt_at,
+                    last_success_at=old.last_success_at,
+                    last_error_code=old.last_error_code,
+                    failures=old.failures,
+                    next_attempt_at=soon,
+                    sync_requested_at=old.sync_requested_at,
+                )
+            )
 
     def due(self, *, now: float) -> bool:
         s = self._row()
