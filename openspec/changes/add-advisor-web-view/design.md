@@ -79,6 +79,23 @@ State: **SQLite in a volume**. It holds users, the comment outbox, the audit log
 
 Dependencies are recorded when added. The expected set is small: fastapi, uvicorn, jinja2, httpx, pyjwt with the `crypto` extra, python-multipart (forms). Everything else is the standard library.
 
+*Dependency record* (added in task 1.1; every later addition is appended here in the same commit). Runtime versions are pinned exactly in `pyproject.toml` and, with hashes, in `requirements.lock`.
+
+| Dependency | Why it is needed | Stdlib alternative considered |
+|---|---|---|
+| `fastapi` | Routing, form and dependency injection, ASGI app (decision 1). | `http.server` has no async, no validation. |
+| `uvicorn` | The ASGI server that runs the app in the container. | None practical. |
+| `jinja2` | Server-rendered templates with autoescape (decision 1). | `string.Template` has no escaping or control flow. |
+| `httpx` | The backend client and the in-process test client (decision 11). | `urllib` has no async, timeouts or pooling worth hand-rolling. |
+| `pyjwt` with `crypto` | RS256 verification of the Access token against a JWKS (decision 3). | Hand-written RSA verification is a security risk. |
+| `python-multipart` | Required by FastAPI to read HTML form posts. | None; FastAPI refuses forms without it. |
+| `argon2-cffi` | argon2id password hashing for the `accounts` provider (decision 3). | `hashlib.scrypt` is in the stdlib but the owner's decision 3 names argon2id. |
+| `pytest`, `pytest-asyncio` (dev) | Test runner and async tests. | `unittest` lacks fixtures and parametrization used throughout. |
+| `ruff`, `mypy` (dev) | Lint, format and strict type check (task 1.1). | None. |
+| `pip-audit` (dev) | Dependency vulnerability audit in CI (task 1.2). | None. |
+
+The `starlette` test client is not used: this version of Starlette deprecates it in favor of another HTTP package, and the suite runs with warnings as errors. Tests call the app through `httpx.ASGITransport` instead, so no extra dependency is added.
+
 ### 2. Credential boundary: the second instance and the git scope rules
 
 **The requirement.** The web service must never hold a credential that can read or write outside the org folder. The repository behind the org folder also holds the owner's Emacs configuration, so a broad write credential would mean code execution on the owner's laptop the next time the owner pulls and starts Emacs.
@@ -428,6 +445,15 @@ Every policy choice the owner left open is an environment variable with a safe d
 | `DATA_DIR` | `/data` | The service's volume (SQLite). |
 
 Names are fixed here so that later documents and tests can rely on them; a rename is a design change.
+
+*Additions (task 1.6).* Four settings were needed that the list above did not name. Each has a safe default or is required, is documented in `docs/configuration.md` and is tested.
+
+| Setting | Default | Why it was needed |
+|---|---|---|
+| `BACKEND_RATE_LIMIT_PER_MINUTE` | `600` | The client budget is "no more than half of the configured limit" (decision 11), so the service must know that limit. It must equal the backend's `RATE_LIMIT_PER_MINUTE`. |
+| `BACKEND_TASK_FILE` | `inbox.org` | The service lists items file by file; it needs the task file's name, relative to the backend's served folder. |
+| `BACKEND_ARCHIVE_FILES` | `archive/inbox.org_archive` | Decision 7 reads archive files through the same backend; it needs their names. Empty means none. |
+| `DEV_ALLOW_INSECURE_HTTP` | `false` | The `accounts` provider "refuses to serve over plain `http` unless a development flag is set" (decision 3); the flag needs a name. |
 
 ## Risks and Trade-offs
 

@@ -126,3 +126,21 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,linux,emacs
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runtime state
+/data/
+
+# Synthetic fixtures are tracked even where an ignore rule above would hide them
+!tests/fixtures/
+!tests/fixtures/**
