@@ -33,6 +33,26 @@ def _utc(value: int | float | None) -> str:
     return datetime.fromtimestamp(value, UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
+def _age(seconds: int | float) -> str:
+    """How long ago, in plain words."""
+    seconds = max(int(seconds), 0)
+    for unit, size in (("day", 86400), ("hour", 3600), ("minute", 60)):
+        if seconds >= size:
+            n = seconds // size
+            return f"{n} {unit}{'' if n == 1 else 's'}"
+    return "less than a minute"
+
+
+_CODE = re.compile(r"^[a-z0-9_]{1,40}$")
+
+
+def _safe_code(value: str | None) -> str:
+    """An error code as a short word. Anything else (it may hold backend text) is "unknown"."""
+    if not value:
+        return ""
+    return value if _CODE.match(value) else "unknown"
+
+
 _STATE_LABELS = {
     "TODO": "To do",
     "NEXT": "Next",
@@ -63,6 +83,8 @@ def _when(value: str | None) -> str:
 
 
 _env.filters["utc"] = _utc
+_env.filters["age"] = _age
+_env.filters["safe_code"] = _safe_code
 _env.filters["state_label"] = _state_label
 _env.filters["state_class"] = _state_class
 _env.filters["when"] = _when

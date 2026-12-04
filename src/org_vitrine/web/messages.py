@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from org_vitrine.settings import Settings
+from org_vitrine.sync.state import SyncState
 
 COMMENT_SENT = "Your comment was received. It shows as pending until it is saved to the task file."
 
@@ -33,3 +34,55 @@ def comment_refusal(code: str, settings: Settings) -> str:
         "archived": "Comments are closed on archived items.",
     }
     return messages.get(code, "Your comment could not be sent.")
+
+
+# ---- the owner's status page ------------------------------------------------------------------
+
+#: What the owner does in each sync state. These are the "The owner does" cells of the States
+#: table in docs/sync.md; ``tests/test_status_page.py`` keeps the two the same.
+OWNER_STEPS: dict[SyncState, str] = {
+    SyncState.OK: "Nothing.",
+    SyncState.LOADING: "Wait; a large history takes a few cycles.",
+    SyncState.DEGRADED: "Look at the backend container if it lasts.",
+    SyncState.CONFLICT: ("Resolve on the host, or reset the service's clone (docs/operations.md)."),
+    SyncState.BEHIND_OUTSIDE_SCOPE: "Run the host-side pull.",
+    SyncState.UNEXPECTED_CHANGES: "Inspect the clone on the host.",
+    SyncState.AUTH_FAILED: 'Rotate the token or key, then "sync now".',
+    SyncState.MISCONFIGURED: 'Fix the settings and restart, or "sync now".',
+}
+
+#: Why a comment is waiting for the owner. Keyed by the outbox's error code.
+ATTENTION_REASONS = {
+    "target_unsure": (
+        "The item could not be found with certainty, or it is no longer shared, "
+        "so the comment could not be placed."
+    ),
+}
+ATTENTION_DEFAULT = "The comment could not be placed and needs a decision."
+
+WRITE_BOUNDARY = {
+    "software": (
+        "The backend reports a software-only write boundary: the kernel boundary is not in "
+        "force. See docs/deployment.md for the strict layout."
+    ),
+    "kernel": "The backend reports a write boundary enforced by the kernel.",
+}
+WRITE_BOUNDARY_MISSING = "The backend did not report its write boundary."
+WRITE_BOUNDARY_UNKNOWN = (
+    "The backend reported a write boundary value this version does not recognize."
+)
+
+STATUS_NOTICES = {
+    "sync": "A sync was requested. It starts within a few seconds.",
+    "sync_wait": (
+        "A sync was requested a moment ago. Please wait half a minute before asking again."
+    ),
+    "reattached": "The comment was queued for the item you chose.",
+    "dismissed": "The comment was dismissed.",
+}
+REATTACH_REFUSED = "That comment cannot be moved to that item."
+DISMISS_REFUSED = "That comment cannot be dismissed."
+EXPOSURE_WARNING = (
+    "Every item in the task file is shared. That usually means a tag was set on the whole file "
+    "by mistake. Check the file's tags."
+)

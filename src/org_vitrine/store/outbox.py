@@ -138,6 +138,13 @@ class Outbox:
         row = self._db.one(f"SELECT COUNT(*) AS n FROM outbox WHERE status IN ({marks})", params)  # noqa: S608
         return int(row["n"]) if row else 0
 
+    def last_pushed_at(self) -> int | None:
+        """When a comment was last written to the repository (any comment still on record)."""
+        row = self._db.one(
+            "SELECT MAX(updated_at) AS t FROM outbox WHERE status IN ('pushed', 'confirmed')"
+        )
+        return None if row is None or row["t"] is None else int(row["t"])
+
     def oldest_waiting_age(self, *, now: float) -> int | None:
         marks, params = _marks(WAITING)
         row = self._db.one(
