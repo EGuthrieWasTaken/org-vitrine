@@ -1,0 +1,13 @@
+# Keep the build context to what the image needs: the lock file, the package metadata and src/.
+*
+!requirements.lock
+!pyproject.toml
+!README.md
+!LICENSE
+!src/
+**/__pycache__
+**/*.pyc
+**/*.pem
+**/*.key
+**/id_*
+**/.env*

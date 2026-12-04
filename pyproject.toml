@@ -44,10 +44,11 @@ org_vitrine = ["templates/*.html", "static/*", "data/*.txt"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-ra --strict-markers -m 'not a11y'"
+addopts = "-ra --strict-markers -m 'not a11y and not container'"
 markers = [
     "integration: needs a real claude-files-org backend and an SSH git server",
     "a11y: needs Node, tests/a11y packages and a browser; run with -m a11y",
+    "container: needs a Docker daemon; builds and runs the image, run with -m container",
 ]
 filterwarnings = ["error"]
 
@@ -62,6 +63,7 @@ ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "S108", "S311"]
+"tests/test_container_smoke.py" = ["S603", "S607"]
 "scripts/**" = ["S603", "S607"]
 
 [tool.mypy]
