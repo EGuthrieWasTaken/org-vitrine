@@ -35,6 +35,8 @@ async def _http_exception(request: Request, exc: Exception) -> Response:
     assert isinstance(exc, StarletteHTTPException)
     if exc.status_code == 404:
         return _page(request, pages.NOT_FOUND)
+    if exc.status_code == 413:
+        return _page(request, pages.TOO_LARGE)
     if exc.status_code >= 500:
         return _page(request, pages.SERVER_ERROR)
     return _page(request, pages.BAD_REQUEST)
