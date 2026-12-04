@@ -4,7 +4,7 @@ Two changes are expected after `add-advisor-web-view`. Neither is built or speci
 
 ## What the first change leaves open
 
-These seams are cheap now and expensive to add later. They are covered by tasks 4.1, 6.2, 6.3, 8.1, 8.2 and 10.3 of `add-advisor-web-view`.
+These seams are cheap now and expensive to add later. They are covered by tasks 4.1, 6.3, 6.4, 8.1, 8.2 and 10.3 of `add-advisor-web-view`.
 
 | Seam | What it is | Which later change uses it |
 |---|---|---|
@@ -79,8 +79,7 @@ Pass comment text to any model, add any model or agent dependency, or make the s
 
 Not planned, recorded so they are not lost.
 
-- Notification of new comments to the owner (an outbound webhook is the likely first step; proposal Question 2).
-- App-managed accounts as an alternative to Cloudflare Access (design.md decision 3 describes the fallback).
+- Notification of new comments to the owner. Not in the first release (the owner decided); an outbound webhook is the likely first step.
 - A push webhook from the git host to shorten the delay before a pull, if polling proves too slow.
 - Per-item or per-person visibility beyond the three roles.
 - Comment threads that the owner can reply to from the web, with replies labeled as the owner.

@@ -22,15 +22,23 @@ The service SHALL read all deployment settings from environment variables or mou
 - **WHEN** a token setting is invalid
 - **THEN** the message names the setting and does not include the token
 
+#### Scenario: Provider settings
+- **WHEN** the login provider needs a setting that is missing, such as the Access audience tag
+- **THEN** the service exits with a message naming that setting
+
+#### Scenario: Every setting is documented
+- **WHEN** the configuration module and `docs/configuration.md` are compared in CI
+- **THEN** every setting the service reads is documented with its default, and nothing undocumented is read
+
 ### Requirement: The service is not exposed except through the tunnel
-The shipped deployment templates SHALL publish no host port for the service or the backend, SHALL route public traffic only through a Cloudflare Tunnel container, and SHALL document the Access application and its email allow-list. The service SHALL refuse requests that lack a valid Access assertion even when they arrive on the internal network.
+The shipped deployment templates SHALL publish no host port for the service or the backend, SHALL route public traffic only through a Cloudflare Tunnel container, and SHALL document the Access application and its email allow-list for the default login provider. The service SHALL refuse requests that lack a verified identity from the configured provider even when they arrive on the internal network.
 
 #### Scenario: Direct request on the internal network
-- **WHEN** a request reaches the service without an Access assertion
+- **WHEN** a request reaches the service without a valid Access assertion, or without a valid session under the accounts provider
 - **THEN** it is refused
 
 ### Requirement: Running it costs nothing
-The documented deployment SHALL use only free offerings: Cloudflare's free Tunnel and Access plan, a free container registry and free CI for a public repository, and the owner's existing hardware. It MUST NOT require a paid service, a managed database or a mail provider.
+The documented deployment SHALL use only free offerings: Cloudflare's free Tunnel and, for the default provider, Access plan, a free container registry and free CI for a public repository, and the owner's existing hardware. It MUST NOT require a paid service, a managed database or a mail provider.
 
 #### Scenario: Dependency review
 - **WHEN** the deployment guide is reviewed
@@ -58,8 +66,12 @@ CI SHALL run integration tests against a real claude-files-org container at a pi
 - **WHEN** the simulated laptop pushes a change to the same file between the service's pull and push
 - **THEN** the suite shows both changes in the remote and the comment confirmed
 
+#### Scenario: Image pulled without a stored secret
+- **WHEN** the backend's package grants this repository's workflows read access
+- **THEN** the integration job pulls the image with the workflow's own token and no registry secret is stored
+
 #### Scenario: Image not available to a fork
-- **WHEN** the backend image cannot be pulled because the workflow has no token
+- **WHEN** the backend image cannot be pulled because the workflow has no access, as on a fork
 - **THEN** the integration job is reported as skipped with a visible notice, and every other job still runs
 
 ### Requirement: A leak test is a release gate
@@ -84,7 +96,7 @@ The service SHALL pin its dependencies, CI SHALL audit them for known vulnerabil
 - **THEN** a check fails
 
 ### Requirement: Operations are documented
-The repository SHALL include an operations guide covering first install, creating the Access application and tunnel, token and deploy-key rotation, upgrading with pinned versions, the host-side pull for the strict layout, recovering a wedged clone, backing up the service's volume, and what happens when Cloudflare is unavailable.
+The repository SHALL include an operations guide covering first install, creating the tunnel and, for the default provider, the Access application, owner recovery for the accounts provider, token and deploy-key rotation, upgrading with pinned versions, the host-side pull for the strict layout, recovering a wedged clone, backing up the service's volume, and what happens when Cloudflare is unavailable.
 
 #### Scenario: Recovery
 - **WHEN** the owner's status page shows `conflict`

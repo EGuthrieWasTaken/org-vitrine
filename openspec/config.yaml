@@ -11,8 +11,12 @@ context: |
 
   Stack: Python 3.12, FastAPI, server-rendered Jinja2 templates (autoescape on), SQLite,
   one Docker container, deployed on unRAID behind a Cloudflare Tunnel. Free to run: no
-  paid service, no managed database. Login is Cloudflare Access, verified from its signed
-  token. Roles (owner, commenter, viewer) live in the service's own database.
+  paid service, no managed database. Login is a deployment setting: Cloudflare Access
+  (default, verified from its signed token) or invitation-only app-managed accounts. Roles
+  (owner, commenter, viewer) live in the service's own database.
+  Policy the owner left open (login provider, shared and hide tag names, tags shown to
+  non-owners, who sees which comments) is read from environment variables with safe
+  defaults, never hard-coded; the list is in design.md decision 15.
 
   Hard constraints (an agent cannot infer these from code):
   - This repository is PUBLIC. Nothing private may appear in any file, fixture, commit
@@ -55,6 +59,7 @@ rules:
     - For every significant choice, list the alternatives, the reasoning and the cost of the choice made.
     - Mark anything not yet verified against the real claude-files-org as an assumption and give the spike task that verifies it.
     - Never copy real tags, names, titles or defaults from the sibling projects' documentation.
+    - A choice the owner decided to leave to deployment is an environment variable listed in decision 15, with a default and a test; do not add a code constant for it.
   tasks:
     - Group tasks so each group lands its own tests and docs. No task is done until its verification passes.
     - Put a `Verify:` line inside every task, stating the command or observation that proves it.

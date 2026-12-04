@@ -55,8 +55,15 @@ The service SHALL treat the backend's rate limit as one budget shared by everyth
 - **WHEN** the backend answers 429
 - **THEN** the service waits and lowers its rate instead of retrying at once
 
-### Requirement: Startup verifies the backend contract
-Before reporting ready, the service SHALL list the backend's tools and check that every tool it calls exists with the parameters it passes. It SHALL check the backend's reported settings: the tag list includes `advisor` and `noadvisor`, the TODO keywords and timezone equal the configured expectation, and the archive files are present in the allowed file list. A mismatch SHALL make the service report `misconfigured` to the owner and SHALL stop it from presenting data that may be misparsed.
+### Requirement: Startup verifies the backend's tools
+Before reporting ready, the service SHALL list the backend's tools and check that every tool it calls exists with the parameters it passes. A missing tool or parameter SHALL make the service report `misconfigured` to the owner at startup instead of failing on the first request.
+
+#### Scenario: Backend upgraded incompatibly
+- **WHEN** a tool the service calls has lost a parameter
+- **THEN** the service reports `misconfigured` at startup rather than failing on the first request
+
+### Requirement: Startup verifies the backend's settings
+The service SHALL check the backend's reported settings before reporting ready: the tag list includes the configured shared tag and, when set, the hide tag; the TODO keywords and timezone equal the configured expectation; and the archive files are in the allowed file list. A mismatch SHALL make the service report `misconfigured` to the owner and SHALL stop it from presenting data that may be misparsed.
 
 #### Scenario: Missing tag
 - **WHEN** the backend's tag list lacks `advisor`
@@ -65,10 +72,6 @@ Before reporting ready, the service SHALL list the backend's tools and check tha
 #### Scenario: Different keywords
 - **WHEN** the backend's TODO keywords differ from the configured expectation
 - **THEN** the service reports `misconfigured`
-
-#### Scenario: Backend upgraded incompatibly
-- **WHEN** a tool the service calls has lost a parameter
-- **THEN** the service reports `misconfigured` at startup rather than failing on the first request
 
 ### Requirement: The git scope deployment is documented exactly
 The repository SHALL document the exact backend settings for each supported layout: the strict same-repository layout with nested mounts and no outside-scope pulls, and the dedicated org repository layout. The documentation SHALL state what each layout protects and what it costs, SHALL state that a deploy key cannot be limited to a folder, and SHALL state that enabling outside-scope pulls is not supported by this service.

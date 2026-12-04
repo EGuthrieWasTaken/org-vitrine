@@ -146,3 +146,22 @@ The parser SHALL ignore additional bracketed header lines between the marker hea
 #### Scenario: Unknown header line
 - **WHEN** a stored note has an extra bracketed line after the fixed statement
 - **THEN** the comment is parsed, the extra line is not shown as text, and the body is unchanged
+
+### Requirement: Who sees which comments is set by configuration
+The deployment SHALL decide whether viewers can read comments (default yes) and whether a non-owner sees every advisor comment on an item (default) or only their own. The owner SHALL always see every comment. To attribute a comment to its author when only their own are shown, the service SHALL keep a permanent record of each comment's id and author.
+
+#### Scenario: Shared thread
+- **WHEN** the thread scope is shared and two commenters each post on an item
+- **THEN** each of them, and any viewer, sees both comments
+
+#### Scenario: Own comments only
+- **WHEN** the thread scope is own and two commenters each post on an item
+- **THEN** each commenter sees only their own comment, and the owner sees both
+
+#### Scenario: Viewers cannot read comments
+- **WHEN** viewers are configured not to read comments and a viewer opens an item that has comments
+- **THEN** the viewer sees the item but no comment text, and no count of comments
+
+#### Scenario: Author renamed
+- **WHEN** the owner changes a commenter's display name and the thread scope is own
+- **THEN** the commenter still sees the comments they posted under the old name

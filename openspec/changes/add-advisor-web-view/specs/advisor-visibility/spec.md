@@ -16,11 +16,15 @@ The service SHALL show a non-owner an item only when the tag `advisor` is among 
 - **THEN** the item is shown as a top-level entry and the parent's title appears nowhere
 
 ### Requirement: A subtree can be hidden under a visible parent
-An item that carries the tag `noadvisor`, own or inherited, SHALL NOT be visible to non-owners even when it also inherits `advisor`.
+When a hide tag is configured (by default `noadvisor`), an item that carries it, own or inherited, SHALL NOT be visible to non-owners even when it also inherits the advisor tag.
 
 #### Scenario: Hidden child of a visible project
 - **WHEN** a child of an `advisor` project is tagged `noadvisor`
 - **THEN** the child and its descendants are absent from every non-owner response, and no count shows that they exist
+
+#### Scenario: Hide tag turned off
+- **WHEN** the deployment configures no hide tag
+- **THEN** every item under a visible heading is visible, and a `noadvisor` tag has no effect
 
 ### Requirement: Pages are built from an allow-list
 The service SHALL build everything it renders from a fixed set of named fields: a public item key, title, state, whether the item is open, allow-listed tags, scheduled date, deadline, closed date, effort, progress figures computed from visible items, and comments. It MUST NOT build pages by removing fields from a backend response.
@@ -60,7 +64,7 @@ Pages, links, forms and cookies SHALL use opaque public keys that cannot be comp
 - **THEN** the service answers with the fixed not-found page
 
 ### Requirement: Free text is not shown unless approved
-The service SHALL NOT show item bodies or logbook notes that are not advisor comments, until the owner decides otherwise (proposal, Question 1). Tags SHALL be shown only if they are on the configured allow-list, which is empty by default.
+The service SHALL NOT show item bodies or logbook notes that are not advisor comments. Tags SHALL be shown only if they are on the configured allow-list, which is empty by default.
 
 #### Scenario: Body text
 - **WHEN** a visible item has body text and logbook entries for reschedules
@@ -101,3 +105,22 @@ The owner's pages SHALL show exactly what a non-owner would see, plus operationa
 #### Scenario: Owner preview
 - **WHEN** the owner opens the item list
 - **THEN** the items shown are the same as an advisor sees, and an untagged item is absent
+
+### Requirement: Visibility policy is set by configuration
+The deployment SHALL decide, through configuration with safe defaults, which tag marks an item as shared (default `advisor`), which tag hides a subtree under a shared parent (default `noadvisor`, and none when set empty), and which tags non-owners may see on an item (default none). The service MUST NOT hard-code these names, and the scenarios in this capability use the defaults.
+
+#### Scenario: Renamed share tag
+- **WHEN** the shared tag is configured as `shared` and an item is tagged `shared`
+- **THEN** the item is visible, and an item tagged `advisor` is not
+
+#### Scenario: Tag allow-list
+- **WHEN** the visible-tags list is `research` and a visible item carries the tags `research` and `partner`
+- **THEN** only `research` is shown
+
+#### Scenario: Unsafe configuration
+- **WHEN** the shared tag and the hide tag are configured to the same name
+- **THEN** the service exits with a message naming the settings
+
+#### Scenario: Tag missing in the backend
+- **WHEN** a configured tag is not in the backend's allowed tag list
+- **THEN** the service reports `misconfigured` to the owner and shows non-owners no items

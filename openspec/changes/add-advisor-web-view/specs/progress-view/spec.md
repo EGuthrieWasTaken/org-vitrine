@@ -38,7 +38,7 @@ The page SHALL show progress for each visible item that has visible descendants,
 - **THEN** the page shows 3 of 4 complete
 
 #### Scenario: Hidden child does not change the figure
-- **WHEN** one more child of the project is tagged `noadvisor`
+- **WHEN** one more child of the project carries the hide tag
 - **THEN** the figure is still 3 of 4, and nothing shows that a hidden child exists
 
 #### Scenario: Cancelled work is labeled
@@ -46,7 +46,7 @@ The page SHALL show progress for each visible item that has visible descendants,
 - **THEN** it counts as closed and is labeled Cancelled, not Done
 
 ### Requirement: Completed work stays visible after archiving
-The service SHALL read the archive files and show visible archived items in a read-only "Completed and archived" section. An archived item SHALL be visible when its own tags, or the inherited tags recorded when it was archived, include `advisor` and not `noadvisor`. An archived item whose recorded original location matches a visible project SHALL count in that project's progress. The recorded original location MUST be compared in a way that never shows its text to a non-owner.
+The service SHALL read the archive files and show visible archived items in a read-only "Completed and archived" section. An archived item SHALL be visible when its own tags, or the inherited tags recorded when it was archived, include the shared tag and not the hide tag. An archived item whose recorded original location matches a visible project SHALL count in that project's progress. The recorded original location MUST be compared in a way that never shows its text to a non-owner.
 
 #### Scenario: Archived child of a visible project
 - **WHEN** a project has six closed children that were archived and four remaining children

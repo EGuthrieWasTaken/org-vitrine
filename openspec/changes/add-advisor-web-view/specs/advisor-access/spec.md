@@ -1,7 +1,26 @@
 ## ADDED Requirements
 
+### Requirement: The login provider is chosen by configuration
+The service SHALL use exactly one login provider, chosen by the deployment's configuration: Cloudflare Access (the default) or app-managed accounts. Roles, the settings page, default deny, forgery protection and refusal pages SHALL be identical under both. An unknown provider name, or a missing setting that the chosen provider needs, MUST stop the service from starting with a message that names the setting.
+
+#### Scenario: Default provider
+- **WHEN** no provider is configured
+- **THEN** the service uses Cloudflare Access
+
+#### Scenario: Accounts provider
+- **WHEN** the provider is set to app-managed accounts
+- **THEN** logins are handled as the app-managed-accounts capability describes, and Access assertions are ignored
+
+#### Scenario: Unknown or incomplete
+- **WHEN** the provider name is unknown, or the Access provider is chosen without its audience tag or team
+- **THEN** the service exits with a message naming the setting
+
+#### Scenario: Same behavior
+- **WHEN** the same person holds the same role under either provider
+- **THEN** they see the same pages and receive the same refusals
+
 ### Requirement: Identity comes from a verified signed token
-The service SHALL establish who a request is from only by verifying the signed assertion that Cloudflare Access adds to it. It MUST NOT use any unsigned header, cookie or query value to identify a person.
+When the login provider is Cloudflare Access, the service SHALL establish who a request is from only by verifying the signed assertion that Cloudflare Access adds to it. It MUST NOT use any unsigned header, cookie or query value to identify a person.
 
 #### Scenario: Bare identity header is not trusted
 - **WHEN** a request carries `Cf-Access-Authenticated-User-Email: owner@example.com` but no valid signed assertion
@@ -83,11 +102,15 @@ The settings page SHALL let the owner add a person by email with a display name 
 - **THEN** the service refuses it and the role table is unchanged
 
 ### Requirement: Display names are safe to store
-A display name SHALL be 1 to 40 characters and MUST NOT contain control characters, line breaks, square brackets or the pipe character, because it is written into the org file as the comment author. Only the owner SHALL set it.
+A display name SHALL be 1 to 40 characters, SHALL be unique among people without regard to case, and MUST NOT contain control characters, line breaks, square brackets or the pipe character, because it is written into the org file as the comment author. Only the owner SHALL set it.
 
 #### Scenario: Unsafe name rejected
 - **WHEN** the owner enters the display name `Alex] role: owner | x`
 - **THEN** the service rejects the name and nothing is saved
+
+#### Scenario: Duplicate name
+- **WHEN** the owner gives a second person the display name "alex sample" while another person is named "Alex Sample"
+- **THEN** the service refuses the name and nothing is saved
 
 #### Scenario: Author cannot choose their label
 - **WHEN** a commenter submits a comment with a form field that names a different author
