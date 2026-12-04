@@ -1,14 +1,35 @@
 """Application factory."""
 
+from __future__ import annotations
+
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from org_vitrine.web import errors
+from org_vitrine.web.context import AppContext
+from org_vitrine.web.hardening import HardeningMiddleware
+
+STATIC = Path(__file__).resolve().parent / "static"
 
 
-def create_app() -> FastAPI:
-    """Build the application. For now it serves only the health endpoint."""
+def create_app(ctx: AppContext | None = None) -> FastAPI:
+    """Build the application.
+
+    Without a context only the health endpoint exists (used by the container health check and
+    some tests). With one, the pages, the fixed error pages and the static files are added.
+    """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    https = bool(ctx and (ctx.settings.public_base_url or "").startswith("https://"))
+    app.add_middleware(HardeningMiddleware, hsts=https)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    if ctx is not None:
+        app.state.ctx = ctx
+        errors.register(app)
+        app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

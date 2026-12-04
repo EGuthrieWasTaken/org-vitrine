@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Request too large{% endblock %}
+{% block main %}
+<h1>Request too large</h1>
+<p>What you sent is larger than this page accepts.</p>
+<p class="muted">Request id: {{ request_id }}</p>
+{% endblock %}

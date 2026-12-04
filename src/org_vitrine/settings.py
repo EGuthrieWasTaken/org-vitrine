@@ -317,7 +317,7 @@ SETTINGS: tuple[Spec, ...] = (
 )
 
 _TAG_RE = re.compile(r"^[A-Za-z0-9_@#%]+$")
-_EMAIL_RE = re.compile(r"^[^@\s,;<>()\[\]\\\"]+@[^@\s,;<>()\[\]\\\"]+\.[A-Za-z]{2,}$")
+EMAIL_RE = re.compile(r"^[^@\s,;<>()\[\]\\\"]+@[^@\s,;<>()\[\]\\\"]+\.[A-Za-z]{2,}$")
 _ACCESS_DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9\-]*\.cloudflareaccess\.com$")
 _EMPTY_OK = frozenset({"csv", "opt_tag", "opt_str"})
 _TRUE = {"1", "true", "yes", "on"}
@@ -394,7 +394,7 @@ def _parse(spec: Spec, raw: str) -> Any:
         return low
     if kind == "email":
         email = raw.strip().lower()
-        if not _EMAIL_RE.match(email):
+        if not EMAIL_RE.match(email):
             raise ValueError("must be an email address")
         return email
     if kind in ("tag", "opt_tag"):
