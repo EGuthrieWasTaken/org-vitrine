@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!-- Placeholders only. Replace every value in the unRAID form; commit nothing real. -->
+<Container version="2">
+  <Name>org-vitrine</Name>
+  <Repository>ghcr.io/example-owner/org-vitrine:0.0.0-replace-me</Repository>
+  <Registry>https://ghcr.io/example-owner/org-vitrine</Registry>
+  <Network>edge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/example-owner/org-vitrine/issues</Support>
+  <Overview>Read-mostly web view of selected org tasks, with advisor comments. Login with app-managed accounts (invitations, password and an authenticator code). unRAID attaches one network to a container, and this service needs two: this template names `edge`, and after the first start (and after every update, which recreates the container) run `docker network connect backend org-vitrine`. The compose files in this folder do not have that limitation.</Overview>
+  <Category>Productivity:</Category>
+  <WebUI/>
+  <ExtraParams>--read-only --cap-drop=ALL --security-opt=no-new-privileges:true --tmpfs /tmp --user 10001:10001</ExtraParams>
+  <PostArgs></PostArgs>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/org-vitrine/data" Mode="rw" Description="The service's database. The folder must be owned by 10001:10001." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/data</Config>
+  <Config Name="Secrets" Target="/run/secrets" Default="/mnt/user/appdata/org-vitrine/secrets" Mode="ro" Description="Folder with the files backend_token_ro, backend_token_rw and secret_key (readable by 10001, mode 0400)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/secrets</Config>
+  <Config Name="Owner email" Target="OWNER_EMAIL" Default="owner@example.com" Mode="" Description="The configured owner." Type="Variable" Display="always" Required="true" Mask="false">owner@example.com</Config>
+  <Config Name="Backend URL" Target="BACKEND_URL" Default="http://org-backend.test:8080" Mode="" Description="The backend's name and port on the private network; must equal its MCP_PUBLIC_HOSTNAME." Type="Variable" Display="always" Required="true" Mask="false">http://org-backend.test:8080</Config>
+  <Config Name="Backend read-only token file" Target="BACKEND_TOKEN_RO_FILE" Default="/run/secrets/backend_token_ro" Mode="" Description="File holding the read-only token." Type="Variable" Display="always" Required="true" Mask="false">/run/secrets/backend_token_ro</Config>
+  <Config Name="Backend read-write token file" Target="BACKEND_TOKEN_RW_FILE" Default="/run/secrets/backend_token_rw" Mode="" Description="File holding the read-write token (only the sync worker uses it)." Type="Variable" Display="always" Required="true" Mask="false">/run/secrets/backend_token_rw</Config>
+  <Config Name="Secret key file" Target="SECRET_KEY_FILE" Default="/run/secrets/secret_key" Mode="" Description="File holding a random secret of at least 32 characters." Type="Variable" Display="always" Required="true" Mask="false">/run/secrets/secret_key</Config>
+  <Config Name="Expected TODO keywords" Target="BACKEND_EXPECTED_KEYWORDS" Default="TODO NEXT WAIT | DONE CANCELLED" Mode="" Description="Must equal the backend's ORG_TODO_KEYWORDS." Type="Variable" Display="always" Required="true" Mask="false">TODO NEXT WAIT | DONE CANCELLED</Config>
+  <Config Name="Expected timezone" Target="BACKEND_EXPECTED_TIMEZONE" Default="UTC" Mode="" Description="Must equal the backend's ORG_TIMEZONE." Type="Variable" Display="always" Required="true" Mask="false">UTC</Config>
+  <Config Name="Shared tag" Target="ADVISOR_TAG" Default="advisor" Mode="" Description="Tag that marks a subtree as shared." Type="Variable" Display="always" Required="false" Mask="false">advisor</Config>
+  <Config Name="Hide tag" Target="ADVISOR_HIDE_TAG" Default="noadvisor" Mode="" Description="Tag that hides a subtree under a shared parent." Type="Variable" Display="always" Required="false" Mask="false">noadvisor</Config>
+  <Config Name="Login provider" Target="AUTH_PROVIDER" Default="accounts" Mode="" Description="Leave as accounts for this template." Type="Variable" Display="always" Required="true" Mask="false">accounts</Config>
+  <Config Name="Public address" Target="PUBLIC_BASE_URL" Default="https://vitrine.example.org" Mode="" Description="The public https address people open." Type="Variable" Display="always" Required="true" Mask="false">https://vitrine.example.org</Config>
+  <Config Name="Trusted address header" Target="TRUSTED_IP_HEADER" Default="Cf-Connecting-Ip" Mode="" Description="Set only if the service can be reached through the tunnel alone." Type="Variable" Display="always" Required="false" Mask="false">Cf-Connecting-Ip</Config>
+  <Config Name="Require second factor" Target="ACCOUNTS_REQUIRE_TOTP" Default="true" Mode="" Description="true (default) or false." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+</Container>

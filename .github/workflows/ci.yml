@@ -35,6 +35,8 @@ jobs:
       - name: Type check
         run: mypy
       - name: Unit tests
+        env:
+          COMPOSE_TEST_REQUIRED: "1"
         run: python -m pytest
       - name: Dependency audit
         run: pip-audit --require-hashes --disable-pip -r requirements.lock

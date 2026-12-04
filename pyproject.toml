@@ -64,6 +64,7 @@ ignore = ["S101"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "S108", "S311"]
 "tests/test_container_smoke.py" = ["S603", "S607"]
+"tests/test_deploy_templates.py" = ["S603", "S607"]
 "scripts/**" = ["S603", "S607"]
 
 [tool.mypy]

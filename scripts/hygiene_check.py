@@ -40,6 +40,7 @@ PUBLIC_HOSTS = frozenset(
         "www.rfc-editor.org",
         "datatracker.ietf.org",
         "docs.docker.com",
+        "hub.docker.com",
         "docs.astral.sh",
         "docs.python.org",
         "fastapi.tiangolo.com",

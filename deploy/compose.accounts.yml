@@ -1,0 +1,11 @@
+# Login with app-managed accounts. There is no Access application: the tunnel exposes the login
+# page directly, and the header the tunnel sets with the client address is named as trusted so that
+# throttling counts real addresses (docs/access.md). Only name a header here if the service can be
+# reached through the tunnel alone.
+services:
+  org-vitrine:
+    environment:
+      AUTH_PROVIDER: accounts
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL to the public https address}
+      TRUSTED_IP_HEADER: ${TRUSTED_IP_HEADER:-Cf-Connecting-Ip}
+      ACCOUNTS_REQUIRE_TOTP: ${ACCOUNTS_REQUIRE_TOTP:-true}
