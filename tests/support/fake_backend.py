@@ -420,7 +420,14 @@ class FakeBackend:
             "changes": changes,
         }
 
+    def head(self) -> str:
+        """A stand-in commit id that changes whenever the clone moves."""
+        return f"{self.base_version:07x}{len(self.unpushed):02x}"
+
     def tool_git_pull(self, strategy: str = "ff-only") -> dict[str, Any]:
+        return {**self._git_pull(strategy), "head": self.head()}
+
+    def _git_pull(self, strategy: str) -> dict[str, Any]:
         if self.remote_version == self.base_version:
             return {"status": "up_to_date"}
         if self.outside_scope_pending:
