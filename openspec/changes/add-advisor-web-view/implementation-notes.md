@@ -19,9 +19,12 @@ listed here.
   image that already trusts the sandbox proxy's CA (`CONTAINER_TEST_BUILD_ARGS` in
   `tests/test_container_smoke.py`). That is how the image and the container smoke test were run for
   task 9.1. Containers run with `--network none` here (no bridge).
-- **No pull request.** The apply guidance says to open a pull request. The session rules forbid
-  opening one unless the owner asks, so the work is pushed to the working branch only. Checks that
-  can only be proved by a first pull request (task 1.2) stay open.
+- **Pull request.** The session rules forbid opening one unless the owner asks, so the work was
+  pushed to the working branch only until the owner asked; it is now pull request 2. The first
+  pull-request run of `ci.yml` could not check the code out: all three jobs failed in
+  `actions/checkout` ("couldn't find remote ref" for the pull request's merge commit, which did
+  exist), and so did every re-run of that run. A new push starts a new run with a new merge commit.
+  So task 1.2 (CI proved by a first pull request) is still open until a run gets past checkout.
 - **Pinned action commits** were resolved with `git ls-remote` against the public action
   repositories: `actions/checkout` v4.2.2 and `actions/setup-python` v5.6.0.
 
