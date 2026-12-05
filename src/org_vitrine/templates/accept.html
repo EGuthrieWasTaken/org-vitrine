@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Choose a password{% endblock %}
+{% block main %}
+<h1>Choose a password</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p>You were invited with the email address <strong>{{ email }}</strong>.</p>
+<form method="post" action="/accept/{{ token }}">
+<label for="accept-password">Password</label>
+<input id="accept-password" type="password" name="password" autocomplete="new-password" maxlength="2000" required>
+<p class="muted">Use at least {{ min_length }} characters. A few ordinary words work well. There are no other rules.</p>
+<label for="accept-confirm">Password again</label>
+<input id="accept-confirm" type="password" name="confirm" autocomplete="new-password" maxlength="2000" required>
+<p><button type="submit">Save password</button></p>
+</form>
+{% endblock %}

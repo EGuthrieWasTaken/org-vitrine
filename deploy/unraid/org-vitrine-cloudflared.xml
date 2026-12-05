@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- Placeholders only. Replace every value in the unRAID form; commit nothing real. -->
+<Container version="2">
+  <Name>org-vitrine-cloudflared</Name>
+  <Repository>docker.io/cloudflare/cloudflared:0.0.0-replace-me</Repository>
+  <Registry>https://hub.docker.com/r/cloudflare/cloudflared</Registry>
+  <Network>edge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/example-owner/org-vitrine/issues</Support>
+  <Overview>The Cloudflare tunnel for org-vitrine. In the Zero Trust dashboard, route the public hostname to the container org-vitrine on port 8000.</Overview>
+  <Category>Productivity:</Category>
+  <WebUI/>
+  <ExtraParams>--read-only --cap-drop=ALL --security-opt=no-new-privileges:true --tmpfs /tmp</ExtraParams>
+  <PostArgs>tunnel --no-autoupdate run --token-file /run/secrets/tunnel_token</PostArgs>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Tunnel token file" Target="/run/secrets/tunnel_token" Default="/mnt/user/appdata/org-vitrine/secrets/tunnel_token" Mode="ro" Description="File holding the tunnel token (readable by the container's user)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/secrets/tunnel_token</Config>
+</Container>

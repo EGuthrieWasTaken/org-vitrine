@@ -1,0 +1,44 @@
+#+TITLE: Synthetic fixture archive
+* DONE Collect interview data
+CLOSED: [2026-01-20 Tue 10:00]
+:PROPERTIES:
+:ARCHIVE_TIME: 2026-02-01 Sun 09:00
+:ARCHIVE_FILE: /example/inbox.org
+:ARCHIVE_OLPATH: Research Project Alpha
+:ARCHIVE_CATEGORY: inbox
+:ARCHIVE_ITAGS: advisor research canarytag
+:END:
+* DONE Transcribe the interviews
+CLOSED: [2026-01-25 Sun 10:00]
+:PROPERTIES:
+:ARCHIVE_TIME: 2026-02-01 Sun 09:00
+:ARCHIVE_FILE: /example/inbox.org
+:ARCHIVE_OLPATH: Research Project Alpha
+:ARCHIVE_ITAGS: advisor research canarytag
+:END:
+* DONE Archived under a renamed parent
+CLOSED: [2026-01-10 Sat 10:00]
+:PROPERTIES:
+:ARCHIVE_TIME: 2026-02-01 Sun 09:00
+:ARCHIVE_OLPATH: Former Project Name
+:ARCHIVE_ITAGS: advisor
+:END:
+* DONE Archived private item CANARY-ARCHIVED-TITLE-1
+CLOSED: [2026-01-11 Sun 10:00]
+:PROPERTIES:
+:ARCHIVE_TIME: 2026-02-01 Sun 09:00
+:ARCHIVE_OLPATH: Private Planning CANARY-UNTAGGED-TITLE-1
+:ARCHIVE_ITAGS:
+:END:
+* DONE Archived with its own tag :advisor:
+CLOSED: [2026-01-12 Mon 10:00]
+:PROPERTIES:
+:ARCHIVE_TIME: 2026-02-01 Sun 09:00
+:ARCHIVE_OLPATH: Orphaned Heading CANARY-ARCHIVE-OLPATH-1
+:END:
+* DONE Archived but hidden by the hide tag :noadvisor:
+CLOSED: [2026-01-13 Tue 10:00]
+:PROPERTIES:
+:ARCHIVE_OLPATH: Research Project Alpha
+:ARCHIVE_ITAGS: advisor research
+:END:

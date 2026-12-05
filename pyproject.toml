@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "org-vitrine"
+dynamic = ["version"]
+description = "A read-mostly web view of selected org tasks, with advisor comments."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+dependencies = [
+    "fastapi==0.165.1",
+    "uvicorn==0.55.0",
+    "jinja2==3.1.6",
+    "httpx==0.29.0",
+    "pyjwt[crypto]==2.15.1",
+    "python-multipart==0.0.34",
+    "argon2-cffi==25.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+]
+
+[project.scripts]
+org-vitrine = "org_vitrine.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "org_vitrine.VERSION" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+org_vitrine = ["templates/*.html", "static/*", "data/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers -m 'not a11y and not container'"
+markers = [
+    "integration: needs a real claude-files-org backend and an SSH git server",
+    "a11y: needs Node, tests/a11y packages and a browser; run with -m a11y",
+    "container: needs a Docker daemon; builds and runs the image, run with -m container",
+]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S311"]
+"tests/test_container_smoke.py" = ["S603", "S607"]
+"tests/test_deploy_templates.py" = ["S603", "S607"]
+"tests/test_host_scripts.py" = ["S603", "S607"]
+"tests/test_hygiene_check.py" = ["S603", "S607"]
+"scripts/**" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "scripts"]
+mypy_path = "src"
+explicit_package_bases = true

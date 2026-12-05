@@ -1,0 +1,43 @@
+{# Shared pieces of the list and item pages. Every value is escaped by the environment. #}
+{% macro facts(item, overdue) %}
+{% if item.state %}<span class="state {{ item.state | state_class }}">{{ item.state | state_label }}</span>{% endif %}
+{% if overdue %}<span class="overdue">Overdue</span>{% endif %}
+{% if item.scheduled %}<span class="muted">Scheduled {{ item.scheduled | when }}</span>{% endif %}
+{% if item.deadline %}<span class="muted">Due {{ item.deadline | when }}</span>{% endif %}
+{% if item.closed %}<span class="muted">Closed {{ item.closed | when }}</span>{% endif %}
+{% if item.effort %}<span class="muted">Effort {{ item.effort }}</span>{% endif %}
+{% endmacro %}
+
+{% macro progress(p) %}
+{% if p %}
+<span class="progress"><progress max="{{ p.total }}" value="{{ p.done }}">{{ p.done }} of {{ p.total }}</progress> {{ p.done }} of {{ p.total }} complete</span>
+{% endif %}
+{% endmacro %}
+
+{% macro entry(key, tree, depth=0) %}
+{% set item = tree.items[key] %}
+<li class="item">
+<a href="/items/{{ key }}">{{ item.title }}</a>
+{{ facts(item, key in tree.overdue) }}
+{{ progress(tree.progress.get(key)) }}
+{% if depth < 30 %}
+{% set kids = tree.children.get(key, ()) %}
+{% if kids %}
+<ul class="tree">
+{% for child in kids %}
+{{ entry(child, tree, depth + 1) }}
+{% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+</li>
+{% endmacro %}
+
+{% macro flat(keys, tree) %}
+<ul class="tree root">
+{% for key in keys %}
+{% set item = tree.items[key] %}
+<li class="item"><a href="/items/{{ key }}">{{ item.title }}</a> {{ facts(item, key in tree.overdue) }}</li>
+{% endfor %}
+</ul>
+{% endmacro %}

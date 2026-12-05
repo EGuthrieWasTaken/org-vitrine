@@ -1,0 +1,9 @@
+# Layout B: a dedicated repository that holds only the org folder (design.md decision 2, the
+# recommended target). The clone is the served folder, so the deploy key can touch only org files.
+# `GIT_REPO_ROOT` is left unset: the scope is the whole, small repository.
+services:
+  org-backend:
+    volumes:
+      - ${ORG_CLONE_DIR:?set ORG_CLONE_DIR to the backend's own clone}:/repo
+    environment:
+      DATA_ROOT: /repo

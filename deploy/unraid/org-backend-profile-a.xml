@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!-- Placeholders only. Replace every value in the unRAID form; commit nothing real. -->
+<Container version="2">
+  <Name>org-backend</Name>
+  <Repository>ghcr.io/example-owner/claude-files-org:0.0.0-replace-me</Repository>
+  <Registry>https://ghcr.io/example-owner/claude-files-org</Registry>
+  <Network>egress</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/example-owner/org-vitrine/issues</Support>
+  <Overview>The dedicated claude-files-org instance for org-vitrine, layout A (strict, same repository). The template names `egress` so that the backend can reach its git remote, but it must also join the private `backend` network under the name the service uses. unRAID attaches one network, so after the first start (and after every update, which recreates the container) run `docker network connect --alias org-backend.test backend org-backend`. The compose files in this folder do not have that limitation.</Overview>
+  <Category>Productivity:</Category>
+  <WebUI/>
+  <ExtraParams>--read-only --cap-drop=ALL --security-opt=no-new-privileges:true --tmpfs /tmp --user 99:100</ExtraParams>
+  <PostArgs></PostArgs>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Clone (read-only)" Target="/repo" Default="/mnt/user/appdata/org-vitrine/org-clone" Mode="ro" Description="The backend's own clone, read-only." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/org-clone</Config>
+  <Config Name="Clone .git" Target="/repo/.git" Default="/mnt/user/appdata/org-vitrine/org-clone/.git" Mode="rw" Description="Writable nested mount." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/org-clone/.git</Config>
+  <Config Name="Org folder" Target="/repo/org-projects" Default="/mnt/user/appdata/org-vitrine/org-clone/org-projects" Mode="rw" Description="Writable nested mount." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/org-clone/org-projects</Config>
+  <Config Name="Data root" Target="DATA_ROOT" Default="/repo/org-projects" Mode="" Description="The served folder." Type="Variable" Display="always" Required="true" Mask="false">/repo/org-projects</Config>
+  <Config Name="Git repo root" Target="GIT_REPO_ROOT" Default="/repo" Mode="" Description="The repository root, so the scope is the folder." Type="Variable" Display="always" Required="true" Mask="false">/repo</Config>
+  <Config Name="Pull outside scope" Target="GIT_PULL_OUTSIDE_SCOPE" Default="false" Mode="" Description="Must stay false (docs/deployment.md)." Type="Variable" Display="always" Required="true" Mask="false">false</Config>
+  <Config Name="Keys" Target="/run/keys" Default="/mnt/user/appdata/org-vitrine/keys" Mode="ro" Description="Folder with deploy_key and known_hosts (read-only)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/org-vitrine/keys</Config>
+  <Config Name="Backend read-write token" Target="API_TOKEN" Default="replace-with-a-random-value-2" Mode="" Description="Bearer token with write access." Type="Variable" Display="always" Required="true" Mask="true">replace-with-a-random-value-2</Config>
+  <Config Name="Backend read-only token" Target="API_TOKEN_READONLY" Default="replace-with-a-random-value-1" Mode="" Description="Bearer token with read access only." Type="Variable" Display="always" Required="true" Mask="true">replace-with-a-random-value-1</Config>
+  <Config Name="Public hostname" Target="MCP_PUBLIC_HOSTNAME" Default="org-backend.test:8080" Mode="" Description="Name and port the service uses; the match is exact." Type="Variable" Display="always" Required="true" Mask="false">org-backend.test:8080</Config>
+  <Config Name="Require mount" Target="REQUIRE_MOUNT" Default="true" Mode="" Description="Leave true." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="Enable git read" Target="ENABLE_GIT_READ" Default="true" Mode="" Description="Leave true." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="Enable git write" Target="ENABLE_GIT_WRITE" Default="true" Mode="" Description="Leave true." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="Git remote" Target="GIT_REMOTE" Default="origin" Mode="" Description="Leave origin." Type="Variable" Display="always" Required="false" Mask="false">origin</Config>
+  <Config Name="Git branch" Target="GIT_BRANCH" Default="main" Mode="" Description="The branch to pull and push." Type="Variable" Display="always" Required="true" Mask="false">main</Config>
+  <Config Name="SSH key path" Target="SSH_KEY_PATH" Default="/run/keys/deploy_key" Mode="" Description="Deploy key inside the container." Type="Variable" Display="always" Required="true" Mask="false">/run/keys/deploy_key</Config>
+  <Config Name="SSH known hosts path" Target="SSH_KNOWN_HOSTS_PATH" Default="/run/keys/known_hosts" Mode="" Description="Pinned host keys inside the container." Type="Variable" Display="always" Required="true" Mask="false">/run/keys/known_hosts</Config>
+  <Config Name="Author name" Target="GIT_AUTHOR_NAME" Default="Org Vitrine" Mode="" Description="The service's own name, never a person." Type="Variable" Display="always" Required="true" Mask="false">Org Vitrine</Config>
+  <Config Name="Author email" Target="GIT_AUTHOR_EMAIL" Default="vitrine@example.org" Mode="" Description="The service's own address, never a person." Type="Variable" Display="always" Required="true" Mask="false">vitrine@example.org</Config>
+  <Config Name="Max changed files" Target="GIT_MAX_CHANGED_FILES" Default="5" Mode="" Description="A commit that grows past this is refused." Type="Variable" Display="always" Required="false" Mask="false">5</Config>
+  <Config Name="Allow delete" Target="ALLOW_DELETE" Default="false" Mode="" Description="Leave false." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="Enable docs" Target="ENABLE_DOCS" Default="false" Mode="" Description="Leave false." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="Rate limit per minute" Target="RATE_LIMIT_PER_MINUTE" Default="600" Mode="" Description="Must equal BACKEND_RATE_LIMIT_PER_MINUTE on the service." Type="Variable" Display="always" Required="false" Mask="false">600</Config>
+  <Config Name="Org files" Target="ORG_FILES" Default="inbox.org,archive/inbox.org_archive" Mode="" Description="The task file and its archive, relative to the served folder." Type="Variable" Display="always" Required="true" Mask="false">inbox.org,archive/inbox.org_archive</Config>
+  <Config Name="Archive folder" Target="ORG_ARCHIVE_DIR" Default="archive" Mode="" Description="Relative to the served folder." Type="Variable" Display="always" Required="true" Mask="false">archive</Config>
+  <Config Name="Tags" Target="ORG_TAGS" Default="work home advisor noadvisor" Mode="" Description="The primary instance's list plus the shared and hide tags." Type="Variable" Display="always" Required="true" Mask="false">work home advisor noadvisor</Config>
+  <Config Name="TODO keywords" Target="ORG_TODO_KEYWORDS" Default="TODO NEXT WAIT | DONE CANCELLED" Mode="" Description="Equal to the primary instance's." Type="Variable" Display="always" Required="true" Mask="false">TODO NEXT WAIT | DONE CANCELLED</Config>
+  <Config Name="Tag groups" Target="ORG_TAG_GROUPS" Default="" Mode="" Description="Equal to the primary instance's." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Timezone" Target="ORG_TIMEZONE" Default="UTC" Mode="" Description="Equal to the primary instance's." Type="Variable" Display="always" Required="true" Mask="false">UTC</Config>
+  <Config Name="Inbox heading" Target="ORG_INBOX_HEADING" Default="" Mode="" Description="Equal to the primary instance's." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Effort values" Target="ORG_EFFORT_VALUES" Default="" Mode="" Description="Equal to the primary instance's." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Emacs root" Target="ORG_EMACS_ROOT" Default="/repo" Mode="" Description="Used only when archiving, which the service never does." Type="Variable" Display="always" Required="false" Mask="false">/repo</Config>
+</Container>

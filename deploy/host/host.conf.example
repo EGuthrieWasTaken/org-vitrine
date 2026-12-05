@@ -1,0 +1,19 @@
+# Placeholders only. Copy to /etc/org-vitrine/host.conf (or another path you pass as the first
+# argument), outside git. Every value must be exact: the scripts refuse to run on a mismatch.
+
+# The backend's own clone: the folder you mount as /repo in the backend container.
+CLONE_PATH=/mnt/user/appdata/org-vitrine/org-clone
+# The clone's origin URL, exactly as `git config --get remote.origin.url` prints it.
+REMOTE_URL=git@example.com:example-owner/org-projects.git
+BRANCH=main
+# pull-clone.sh rebases, which writes commits, so it needs an identity of its own (optional).
+# COMMITTER_NAME='org-vitrine host'
+# COMMITTER_EMAIL=vitrine-host@example.invalid
+
+# The deploy key and pinned host keys (the same files the backend uses).
+SSH_KEY=/mnt/user/appdata/org-vitrine/keys/deploy_key
+KNOWN_HOSTS=/mnt/user/appdata/org-vitrine/keys/known_hosts
+
+# heal-clone.sh only: where it remembers when it first saw the clone stuck, and how long to wait.
+STATE_DIR=/mnt/user/appdata/org-vitrine/host-state
+HEAL_AFTER_SECONDS=3600

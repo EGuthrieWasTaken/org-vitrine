@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Set up your authenticator app{% endblock %}
+{% block main %}
+<h1>Set up your authenticator app</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<p>Your password is saved, but the account cannot be used until you enter a code. Add this account to an authenticator app by typing in the key below, or by opening the address.</p>
+<h2>Key</h2>
+<p><code class="wrap">{{ secret }}</code></p>
+<h2>Address</h2>
+<p><code class="wrap">{{ uri }}</code></p>
+<form method="post" action="/accept/{{ token }}/confirm">
+<label for="enroll-code">Code from your authenticator app</label>
+<input id="enroll-code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="16" required>
+<p><button type="submit">Finish</button></p>
+</form>
+{% endblock %}

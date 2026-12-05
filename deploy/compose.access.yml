@@ -1,0 +1,8 @@
+# Login with Cloudflare Access (the default provider). One Access application on the public
+# hostname with an email allow-list; its audience tag and team domain go here (docs/access.md).
+services:
+  org-vitrine:
+    environment:
+      AUTH_PROVIDER: access
+      ACCESS_TEAM_DOMAIN: ${ACCESS_TEAM_DOMAIN:?set ACCESS_TEAM_DOMAIN}
+      ACCESS_AUD: ${ACCESS_AUD:?set ACCESS_AUD}
