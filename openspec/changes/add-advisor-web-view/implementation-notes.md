@@ -21,16 +21,20 @@ listed here.
   task 9.1. Containers run with `--network none` here (no bridge).
 - **Pull request.** The session rules forbid opening one unless the owner asks, so the work was
   pushed to the working branch only until the owner asked; it is now pull request 2. The first
-  pull-request run of `ci.yml` could not check the code out: all three jobs failed in
-  `actions/checkout` ("couldn't find remote ref" for the pull request's merge commit, which did
-  exist), and so did every re-run of that run and the run that a second push started (a different
-  merge commit, the same failure; the same fetch worked from outside Actions). At the owner's
-  request `ci.yml` now checks out the pull request's head commit instead of its merge commit
-  (`tests/test_workflow_hygiene.py`), which tests the branch as pushed and not its merge with
-  `main`; the two are the same while `main` has nothing the branch lacks. Task 1.2 (CI proved by a
-  first pull request) is still open until a run gets past checkout and passes.
+  runs of `ci.yml` failed in `actions/checkout` on every job: first "couldn't find remote ref" for
+  the pull request's merge commit, then (with the head commit checked out instead, which I had
+  taken to be the cause) `mismatched algorithms: client sha1; server sha256`. **This repository
+  uses SHA-256 object ids** (every commit id is 64 characters; `git rev-parse
+  --show-object-format` says `sha256`), and `actions/checkout` v4.2.2 starts a SHA-1 repository, so
+  it cannot fetch from it. `ci.yml` and `release.yml` now pin checkout v7.0.1 (resolved with
+  `git ls-remote`). The head-commit `ref:` I added first is not what fixes this and can be removed
+  to test the merge result again (`tests/test_workflow_hygiene.py` pins it, so change both). Any
+  other tool in CI or on the owner's machines that assumes SHA-1 ids will fail the same way.
+  Task 1.2 (CI proved by a first pull request) is still open until a run gets past checkout and
+  passes.
 - **Pinned action commits** were resolved with `git ls-remote` against the public action
-  repositories: `actions/checkout` v4.2.2 and `actions/setup-python` v5.6.0.
+  repositories: `actions/checkout` and `actions/setup-python` v5.6.0 (checkout was v4.2.2 until the first pull
+  request showed it cannot read this repository; see "Pull request" below).
 
 ## Status by task group
 
