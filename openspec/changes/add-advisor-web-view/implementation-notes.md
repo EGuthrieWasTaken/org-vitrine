@@ -23,8 +23,12 @@ listed here.
   pushed to the working branch only until the owner asked; it is now pull request 2. The first
   pull-request run of `ci.yml` could not check the code out: all three jobs failed in
   `actions/checkout` ("couldn't find remote ref" for the pull request's merge commit, which did
-  exist), and so did every re-run of that run. A new push starts a new run with a new merge commit.
-  So task 1.2 (CI proved by a first pull request) is still open until a run gets past checkout.
+  exist), and so did every re-run of that run and the run that a second push started (a different
+  merge commit, the same failure; the same fetch worked from outside Actions). At the owner's
+  request `ci.yml` now checks out the pull request's head commit instead of its merge commit
+  (`tests/test_workflow_hygiene.py`), which tests the branch as pushed and not its merge with
+  `main`; the two are the same while `main` has nothing the branch lacks. Task 1.2 (CI proved by a
+  first pull request) is still open until a run gets past checkout and passes.
 - **Pinned action commits** were resolved with `git ls-remote` against the public action
   repositories: `actions/checkout` v4.2.2 and `actions/setup-python` v5.6.0.
 

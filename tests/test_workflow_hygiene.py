@@ -47,3 +47,14 @@ def test_ci_scans_the_whole_history_for_private_strings() -> None:
     assert "scripts/hygiene_check.py --history" in text
     checks = text.split("  accessibility:", 1)[0]  # the job that runs the scan
     assert "fetch-depth: 0" in checks, "a shallow checkout would scan one commit only"
+
+
+def test_every_ci_checkout_uses_the_pull_requests_own_commit() -> None:
+    """The first pull request's runs could not fetch the merge commit that checkout pins by
+    default ("couldn't find remote ref"), so every job failed before any code ran. CI checks out
+    the head commit of a pull request instead, and the pushed commit on a push to main."""
+    text = (WORKFLOWS[0].parent / "ci.yml").read_text()
+    steps = re.findall(r"uses: actions/checkout@\S+.*\n((?:[ ]{8,}\S.*\n)+)", text)
+    assert len(steps) == 3
+    for step in steps:
+        assert "ref: ${{ github.event.pull_request.head.sha || github.sha }}" in step
