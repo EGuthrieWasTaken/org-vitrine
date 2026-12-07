@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Status{% endblock %}
+{% block main %}
+<h1>Status</h1>
+{% if notice %}<p class="banner" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<h2>Sync</h2>
+<table>
+<tbody>
+<tr><th scope="row">State</th><td><code>{{ sync.state.value }}</code></td></tr>
+<tr><th scope="row">Last error code</th><td>{% if sync.last_error_code %}<code>{{ sync.last_error_code | safe_code }}</code>{% else %}none{% endif %}</td></tr>
+<tr><th scope="row">Last successful sync</th><td>{{ sync.last_success_at | utc }}</td></tr>
+<tr><th scope="row">Last comment saved</th><td>{% if last_push is none %}No comment has been saved yet.{% else %}{{ last_push | utc }}{% endif %}</td></tr>
+<tr><th scope="row">Next attempt</th><td>{% if sync.next_attempt_at is none %}only when you ask{% else %}{{ sync.next_attempt_at | utc }}{% endif %}</td></tr>
+</tbody>
+</table>
+<p><strong>What to do:</strong> {{ steps }}</p>
+<form method="post" action="/status/sync-now">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit">Sync now</button>
+</form>
+
+<h2>Shared items</h2>
+{% if meta %}
+<p>{{ meta.visible_count }} shared items{% if meta.total_count is not none %} of {{ meta.total_count }} in the task file{% endif %}.</p>
+{% else %}
+<p>Nothing has been read yet.</p>
+{% endif %}
+{% if exposure %}<p class="banner" role="alert">{{ exposure }}</p>{% endif %}
+
+<h2>Backend</h2>
+<p{% if boundary_warning %} class="banner" role="alert"{% endif %}>{{ boundary }}</p>
+{% if problems %}
+<p>The backend does not match the settings:</p>
+<ul>
+{% for problem in problems %}<li><code>{{ problem }}</code></li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2>Comments waiting</h2>
+<p>{{ waiting }} comment{{ "" if waiting == 1 else "s" }} not yet saved.{% if oldest_age is not none %} The oldest waiting comment is {{ oldest_age | age }} old.{% endif %}</p>
+<table>
+<thead><tr><th scope="col">Status</th><th scope="col">Comments</th></tr></thead>
+<tbody>
+{% for name, n in outbox %}
+<tr><th scope="row">{{ name }}</th><td>{{ n }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+
+<h2 id="attention">Needs attention</h2>
+{% if not held %}
+<p class="muted">No comment needs a decision.</p>
+{% endif %}
+{% for c in held %}
+<section class="held" aria-labelledby="held-{{ loop.index }}">
+<h3 id="held-{{ loop.index }}">Comment by {{ c.author }}, {{ c.at | utc }}</h3>
+<p class="muted">{{ c.reason }}{% if c.item_title %} It was written for “{{ c.item_title }}”.{% endif %}</p>
+<blockquote class="comment-text">{{ c.text }}</blockquote>
+<form method="post" action="/status/attention/reattach">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="comment_id" value="{{ c.comment_id }}">
+<label for="item-{{ loop.index }}">Put it on this item</label>
+<select id="item-{{ loop.index }}" name="item_key">
+{% for key, title in options %}<option value="{{ key }}">{{ title }}</option>{% endfor %}
+</select>
+<button type="submit">Queue for this item</button>
+</form>
+<form method="post" action="/status/attention/dismiss">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="comment_id" value="{{ c.comment_id }}">
+<button type="submit" class="secondary">Dismiss the comment</button>
+</form>
+</section>
+{% endfor %}
+
+<h2>Recent changes</h2>
+{% if audit %}
+<table>
+<thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead>
+<tbody>
+{% for event in audit %}
+<tr><td>{{ event.at | utc }}</td><td>{{ event.actor }}</td><td>{{ event.action }}{% if event.detail %}: {{ event.detail }}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p class="muted">Nothing has been changed yet.</p>
+{% endif %}
+{% endblock %}

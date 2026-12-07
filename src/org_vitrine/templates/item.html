@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import facts, progress, flat %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block main %}
+{% if parent %}<p class="crumb"><a href="/items/{{ parent.key }}">{{ parent.title }}</a> &rsaquo;</p>{% endif %}
+<h1>{{ item.title }}</h1>
+{% include "_freshness.html" %}
+<p class="facts">{% if item.archived %}<span class="state">Archived</span> {% endif %}{{ facts(item, overdue) }}</p>
+{{ progress(item_progress) }}
+{% if children %}
+<h2>Parts</h2>
+{{ flat(children, tree) }}
+{% endif %}
+{% if archived_children %}
+<h2>Completed and archived</h2>
+{{ flat(archived_children, tree) }}
+{% endif %}
+{% if show_comments %}
+<h2 id="comments">Comments</h2>
+{% if message %}<p class="banner" role="status">{{ message }}</p>{% endif %}
+{% for entry in thread %}
+<div class="comment">
+<p class="who">{{ entry.comment.author }}{% if entry.comment.timestamp %} <span class="muted">{{ entry.comment.timestamp }}</span>{% endif %}{% if entry.label %} <span class="state">{{ entry.label }}</span>{% endif %}</p>
+<div class="text">{{ entry.comment.lines | join("\n") }}</div>
+</div>
+{% else %}
+<p class="muted">There are no comments yet.</p>
+{% endfor %}
+{% if item.archived %}
+<p class="muted">This item is archived, so comments are closed.</p>
+{% elif can_comment %}
+<h3>Add a comment</h3>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/items/{{ item.key }}/comments">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="comment-text">Your comment</label>
+<textarea id="comment-text" name="text" rows="5" required aria-describedby="comment-help">{{ draft }}</textarea>
+<p id="comment-help" class="muted">Plain text, up to {{ max_chars }} characters. It is saved to the owner's task file, and cannot be edited or deleted here.</p>
+<button type="submit">Send comment</button>
+</form>
+{% endif %}
+{% endif %}
+<p><a href="/">Back to the list</a></p>
+{% endblock %}

@@ -1,0 +1,11 @@
+{
+  "name": "org-vitrine-a11y",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Accessibility check for the rendered pages: axe-core run in a real browser. Dev only.",
+  "type": "module",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0"
+  }
+}

@@ -1,0 +1,14 @@
+# Layout A: strict, same repository (design.md decision 2). The clone is mounted read-only, with
+# nested writable mounts for `.git` and `org-projects` only, so that the kernel stops any write
+# outside them. The service must be able to pull, so a host-side pull is needed whenever the
+# owner pushes outside `org-projects` (docs/operations.md).
+services:
+  org-backend:
+    volumes:
+      - ${ORG_CLONE_DIR:?set ORG_CLONE_DIR to the backend's own clone}:/repo:ro
+      - ${ORG_CLONE_DIR}/.git:/repo/.git
+      - ${ORG_CLONE_DIR}/org-projects:/repo/org-projects
+    environment:
+      DATA_ROOT: /repo/org-projects
+      GIT_REPO_ROOT: /repo
+      GIT_PULL_OUTSIDE_SCOPE: "false"
